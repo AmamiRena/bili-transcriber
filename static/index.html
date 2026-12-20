@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bilibili &amp; YouTube Transcriber</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --border: #dfe5ee;
+      --text: #172033;
+      --muted: #607089;
+      --accent: #0073e6;
+      --accent-soft: #e8f2ff;
+      --danger: #c62828;
+      --danger-soft: #fdecec;
+      --ok: #1b7f4b;
+      --ok-soft: #e8f7ef;
+      --mark: #fff0a6;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .status-pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .status-pill.warn { background: var(--danger-soft); color: var(--danger); }
+
+    section.submit-bar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      flex-shrink: 0;
+    }
+
+    .submit-grid {
+      display: grid;
+      grid-template-columns: 1fr 270px 100px 140px auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 1024px) {
+      .submit-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="text"], input[type="search"], select {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    button {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) { background: #f0f4fa; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) { background: #0060c2; }
+
+    button.danger {
+      color: var(--danger);
+      border-color: #f1c3c3;
+      background: #fff;
+    }
+    button.danger:hover:not(:disabled) { background: var(--danger-soft); }
+
+    button.sm {
+      height: 27px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .submit-options {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .submit-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    #formMessage {
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: auto;
+    }
+    #formMessage.error { color: var(--danger); }
+    #formMessage.info { color: var(--accent); }
+    #formMessage.ok { color: var(--ok); }
+
+    main.workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 0;
+    }
+
+    @media (max-width: 860px) {
+      body { height: auto; min-height: 100vh; }
+      main.workspace { grid-template-columns: 1fr; }
+    }
+
+    aside.sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .storage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .transcript-list {
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .card:hover { border-color: #b7c6dc; }
+    .card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #eef2f7;
+      color: #41516a;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .badge.audio-on { background: var(--ok-soft); color: var(--ok); }
+    .badge.audio-off { background: #f2f4f7; color: #7a889e; }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    section.viewer {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 16px 22px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.5;
+    }
+
+    .viewer-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .viewer-header h2 {
+      margin: 0 0 6px 0;
+      font-size: 18px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .viewer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .viewer-meta a {
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--mono);
+    }
+    .viewer-meta a:hover { text-decoration: underline; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .audio-box {
+      border: 1px solid var(--border);
+      background: #f9fbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .audio-box audio {
+      width: 100%;
+      height: 36px;
+    }
+
+    .audio-removed {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-wrap input { flex: 1; }
+
+    .toggle-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .toggle-group button {
+      border: 0;
+      border-radius: 0;
+      height: 34px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+    .toggle-group button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .segments {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      align-items: start;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .seg-row:hover { background: #f4f7fc; }
+    .seg-row.active {
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .seg-ts {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      height: auto;
+      text-align: left;
+      cursor: pointer;
+    }
+    .seg-ts:hover { text-decoration: underline; background: none; }
+    .seg-ts:disabled { color: var(--muted); cursor: default; text-decoration: none; opacity: 0.7; }
+
+    .full-text {
+      font-size: 14.5px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      padding: 4px 2px;
+    }
+
+    mark {
+      background: var(--mark);
+      padding: 0 1px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Bilibili &amp; YouTube Transcriber</h1>
+      <span>OpenRouter STT · Audio-Only MP3</span>
+    </div>
+    <div id="keyStatus" class="status-pill warn">Checking API key…</div>
+  </header>
+
+  <section class="submit-bar">
+    <form id="transcribeForm">
+      <div class="submit-grid">
+        <label class="field">
+          Bilibili or YouTube URL
+          <input id="urlInput" type="text" placeholder="https://www.bilibili.com/video/BV… or https://www.youtube.com/watch?v=…" required />
+        </label>
+        <label class="field">
+          OpenRouter Model
+          <input id="modelInput" type="text" placeholder="provider/model" autocomplete="off" autocapitalize="off" spellcheck="false" title="Paste a speech-to-text model ID from openrouter.ai; leave blank for the default" />
+        </label>
+        <label class="field">
+          Language
+          <input id="langInput" type="text" value="zh" placeholder="auto" title="ISO code like zh or en; leave blank for auto-detect" />
+        </label>
+        <label class="field">
+          Cookies (optional)
+          <select id="cookiesSelect">
+            <option value="">None</option>
+            <option value="chrome">Chrome</option>
+            <option value="firefox">Firefox</option>
+            <option value="edge">Edge</option>
+            <option value="safari">Safari</option>
+            <option value="brave">Brave</option>
+            <option value="chromium">Chromium</option>
+          </select>
+        </label>
+        <button id="submitBtn" class="primary" type="submit">Transcribe</button>
+      </div>
+      <div class="submit-options">
+        <label>
+          <input id="useCcCheck" type="checkbox" checked />
+          Use existing CC subtitles first (free, skips audio download)
+        </label>
+        <label>
+          <input id="overwriteCheck" type="checkbox" />
+          Overwrite existing transcript
+        </label>
+        <span id="formMessage"></span>
+      </div>
+    </form>
+  </section>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <input id="listFilter" type="search" placeholder="Filter transcripts by title or video ID…" />
+        <div class="storage-row">
+          <span id="storageSummary">Audio on disk: 0 MB</span>
+          <button id="clearAllAudioBtn" class="danger sm" type="button">Clear All Audio</button>
+        </div>
+      </div>
+      <div id="transcriptList" class="transcript-list"></div>
+    </aside>
+
+    <section class="viewer" id="viewerPane">
+      <div class="empty-state">
+        Paste a <strong>Bilibili</strong> or <strong>YouTube</strong> video link above to transcribe, or select a saved transcript from the list.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      items: [],
+      totalMediaBytes: 0,
+      selectedKey: null,
+      selectedData: null,
+      viewMode: "segments",
+      searchQuery: "",
+      listQuery: "",
+      activeSegIdx: -1,
+    };
+
+    const MODEL_STORAGE_KEY = "transcriber.model";
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightText(raw, query) {
+      const safe = escapeHtml(raw);
+      if (!query) return safe;
+      const re = new RegExp(`(${escapeRegex(escapeHtml(query))})`, "gi");
+      return safe.replace(re, "<mark>$1</mark>");
+    }
+
+    function fmtBytes(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let idx = 0;
+      let val = bytes;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx += 1;
+      }
+      return `${val.toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+      return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function fmtCost(cost) {
+      const n = Number(cost) || 0;
+      return n === 0 ? "Free" : `$${n.toFixed(n < 0.01 ? 5 : 4)}`;
+    }
+
+    function setMessage(text, kind = "info") {
+      const msg = el("formMessage");
+      msg.textContent = text;
+      msg.className = kind;
+    }
+
+    // YouTube videos have no parts; transcripts saved before YouTube support have no site.
+    function videoLabel(item) {
+      return item.site === "youtube"
+        ? `YouTube · ${escapeHtml(item.video_id)}`
+        : `${escapeHtml(item.video_id)} · P${item.part}`;
+    }
+
+    function isYouTubeUrl(raw) {
+      try {
+        return /^(youtu\.be|((www|m|music)\.)?youtube\.com)$/i.test(new URL(raw.trim()).hostname);
+      } catch {
+        return false;
+      }
+    }
+
+    function validateUrlClient(raw) {
+      let parsed;
+      try {
+        parsed = new URL(raw.trim());
+      } catch {
+        return "Enter a valid Bilibili or YouTube video URL.";
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return "URL must start with https://";
+      }
+      if (parsed.port) {
+        return "URL must not include a custom port.";
+      }
+      if (isYouTubeUrl(raw)) {
+        const id = parsed.hostname.toLowerCase() === "youtu.be"
+          ? parsed.pathname.replace(/^\/+|\/+$/g, "")
+          : /^\/watch\/?$/.test(parsed.pathname)
+            ? parsed.searchParams.get("v") || ""
+            : (parsed.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)\/?$/) || [])[1] || "";
+        return /^[0-9A-Za-z_-]{11}$/.test(id)
+          ? null
+          : "YouTube URL must link to a single video (watch?v=…, youtu.be/…, /shorts/… or /live/…).";
+      }
+      if (parsed.hostname.toLowerCase() !== "www.bilibili.com") {
+        return "Only www.bilibili.com and YouTube video URLs are supported.";
+      }
+      if (!/^\/video\/(BV[0-9A-Za-z]+|av\d+)\/?$/.test(parsed.pathname)) {
+        return "URL path must be /video/BV... or /video/av...";
+      }
+      const p = parsed.searchParams.get("p");
+      if (p !== null && p.trim() !== "" && (!/^\d+$/.test(p.trim()) || Number(p) < 1)) {
+        return "Query parameter p must be a positive integer.";
+      }
+      return null;
+    }
+
+    // Blank is allowed: the server falls back to its default model.
+    function validateModelClient(model) {
+      return !model || /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:-]+$/.test(model)
+        ? null
+        : "Model must be an OpenRouter ID in the form provider/model, e.g. qwen/qwen3-asr-1.7b.";
+    }
+
+    function releaseAudioHandle() {
+      const audio = el("audioPlayer");
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    }
+
+    async function loadConfig() {
+      const resp = await fetch("/api/config");
+      const cfg = await resp.json();
+      el("modelInput").placeholder = cfg.default_model;
+      el("modelInput").value = localStorage.getItem(MODEL_STORAGE_KEY) || cfg.default_model;
+
+      if (cfg.default_cookies_browser) {
+        el("cookiesSelect").value = cfg.default_cookies_browser;
+      }
+
+      const pill = el("keyStatus");
+      if (cfg.api_key_configured) {
+        pill.textContent = "OpenRouter key ready";
+        pill.className = "status-pill ok";
+      } else {
+        pill.textContent = "OPENROUTER_API_KEY missing";
+        pill.className = "status-pill warn";
+      }
+    }
+
+    async function refreshList() {
+      const resp = await fetch("/api/transcripts");
+      const data = await resp.json();
+      state.items = data.items || [];
+      state.totalMediaBytes = data.total_media_bytes || 0;
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      el("storageSummary").textContent = `Audio on disk: ${fmtBytes(state.totalMediaBytes)}`;
+      el("clearAllAudioBtn").disabled = state.totalMediaBytes === 0;
+
+      const q = state.listQuery.trim().toLowerCase();
+      const filtered = q
+        ? state.items.filter(
+            (item) =>
+              item.title.toLowerCase().includes(q) ||
+              item.video_id.toLowerCase().includes(q) ||
+              item.key.toLowerCase().includes(q)
+          )
+        : state.items;
+
+      const container = el("transcriptList");
+      if (!filtered.length) {
+        container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">No saved transcripts yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const active = item.key === state.selectedKey ? "active" : "";
+          const audioBadge = item.media_exists
+            ? `<span class="badge audio-on">MP3 · ${fmtBytes(item.media_bytes)}</span>`
+            : `<span class="badge audio-off">Audio removed</span>`;
+          return `
+            <div class="card ${active}" data-key="${escapeHtml(item.key)}">
+              <div class="card-title">${escapeHtml(item.title)}</div>
+              <div class="card-meta">
+                <span class="badge">${videoLabel(item)}</span>
+                <span class="badge">${fmtTime(item.duration)}</span>
+                <span class="badge">${fmtCost(item.total_cost)}</span>
+                ${audioBadge}
+              </div>
+              <div class="card-actions">
+                <button class="sm danger" data-action="remove-audio" data-key="${escapeHtml(item.key)}" ${item.media_exists ? "" : "disabled"}>
+                  Remove Audio
+                </button>
+                <button class="sm danger" data-action="delete" data-key="${escapeHtml(item.key)}">
+                  Delete
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll(".card").forEach((card) => {
+        card.addEventListener("click", (ev) => {
+          if (ev.target.closest("button")) return;
+          selectTranscript(card.dataset.key);
+        });
+      });
+
+      container.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const key = btn.dataset.key;
+          if (btn.dataset.action === "remove-audio") {
+            await removeAudio(key);
+          } else if (btn.dataset.action === "delete") {
+            await deleteTranscript(key);
+          }
+        });
+      });
+    }
+
+    async function selectTranscript(key) {
+      const resp = await fetch(`/api/transcripts/${encodeURIComponent(key)}`);
+      if (!resp.ok) {
+        setMessage("Could not load transcript.", "error");
+        return;
+      }
+      state.selectedKey = key;
+      state.selectedData = await resp.json();
+      state.activeSegIdx = -1;
+      renderSidebar();
+      renderViewer();
+    }
+
+    function renderViewer() {
+      const pane = el("viewerPane");
+      const d = state.selectedData;
+      if (!d) {
+        pane.innerHTML = `<div class="empty-state">Select a transcript from the sidebar or submit a <strong>Bilibili</strong> or <strong>YouTube</strong> URL above.</div>`;
+        return;
+      }
+
+      const audioHtml = d.media_exists
+        ? `<audio id="audioPlayer" controls preload="metadata" src="/api/media/${encodeURIComponent(d.key)}"></audio>`
+        : `<div class="audio-removed">Local audio file is not on disk (removed to save space or skipped via CC subtitles). Timestamps remain saved in the transcript.</div>`;
+
+      const segs = d.segments || [];
+      const q = state.searchQuery.trim();
+      const bodyHtml = renderTranscriptBody(d, q);
+
+      pane.innerHTML = `
+        <div class="viewer-card">
+          <div class="viewer-header">
+            <h2>${escapeHtml(d.title)}</h2>
+            <div class="viewer-meta">
+              <a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">${videoLabel(d)}</a>
+              <span class="badge">${escapeHtml(d.model)}</span>
+              <span class="badge">lang: ${escapeHtml(d.language || "auto")}</span>
+              <span class="badge">${fmtTime(d.duration)}</span>
+              <span class="badge">${fmtCost(d.total_cost)}</span>
+              <span class="badge">${segs.length} segments</span>
+              ${d.media_exists ? `<span class="badge audio-on">MP3 · ${fmtBytes(d.media_bytes)}</span>` : `<span class="badge audio-off">No audio on disk</span>`}
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <a href="/api/transcripts/${encodeURIComponent(d.key)}/export?fmt=txt"><button type="button" class="sm">Export .TXT</button></a>
+            <a href="/api/transcripts/${encodeURIComponent(d.key)}/export?fmt=srt"><button type="button" class="sm">Export .SRT</button></a>
+            <a href="/api/transcripts/${encodeURIComponent(d.key)}/export?fmt=json"><button type="button" class="sm">Export .JSON</button></a>
+            <button id="viewerRemoveAudioBtn" type="button" class="sm danger" ${d.media_exists ? "" : "disabled"}>
+              ${d.media_exists ? `Remove Downloaded Audio (${fmtBytes(d.media_bytes)})` : "Audio Removed"}
+            </button>
+            <button id="viewerDeleteBtn" type="button" class="sm danger">Delete Transcript</button>
+          </div>
+
+          <div class="audio-box">${audioHtml}</div>
+
+          <div class="search-row">
+            <div class="search-wrap">
+              <input id="transcriptSearch" type="search" value="${escapeHtml(q)}" placeholder="Search within transcript…" />
+              <span id="matchCount" style="font-size:12px;color:var(--muted);white-space:nowrap;"></span>
+            </div>
+            <div class="toggle-group">
+              <button id="modeSegments" type="button" class="${state.viewMode === "segments" ? "active" : ""}">Segments</button>
+              <button id="modeText" type="button" class="${state.viewMode === "text" ? "active" : ""}">Full Text</button>
+            </div>
+          </div>
+
+          <div id="transcriptBody">${bodyHtml}</div>
+        </div>
+      `;
+
+      updateMatchCount();
+      bindViewerEvents();
+    }
+
+    function renderTranscriptBody(d, query) {
+      const segs = d.segments || [];
+      if (state.viewMode === "text") {
+        const text = d.text || segs.map((s) => s.text).join("\n");
+        return `<div class="full-text">${highlightText(text, query)}</div>`;
+      }
+      if (!segs.length) {
+        return `<div style="color:var(--muted);font-size:13px;">No segments recorded.</div>`;
+      }
+      return `<div class="segments">${segs
+        .map(
+          (seg, idx) => `
+            <div class="seg-row ${idx === state.activeSegIdx ? "active" : ""}" data-idx="${idx}">
+              <button class="seg-ts" type="button" data-start="${Number(seg.start) || 0}" ${d.media_exists ? "" : "disabled"}>
+                ${fmtTime(seg.start)}
+              </button>
+              <div class="seg-text">${highlightText(seg.text, query)}</div>
+            </div>
+          `
+        )
+        .join("")}</div>`;
+    }
+
+    function updateMatchCount() {
+      const node = el("matchCount");
+      const d = state.selectedData;
+      if (!node || !d) return;
+      const q = state.searchQuery.trim();
+      if (!q) {
+        node.textContent = "";
+        return;
+      }
+      const haystack = state.viewMode === "text"
+        ? (d.text || (d.segments || []).map((s) => s.text).join("\n"))
+        : (d.segments || []).map((s) => s.text).join("\n");
+      const matches = haystack.match(new RegExp(escapeRegex(q), "gi"));
+      node.textContent = `${matches ? matches.length : 0} match${matches && matches.length === 1 ? "" : "es"}`;
+    }
+
+    function bindSegmentSeekEvents() {
+      document.querySelectorAll(".seg-ts").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const audio = el("audioPlayer");
+          if (!audio) return;
+          audio.currentTime = Number(btn.dataset.start) || 0;
+          audio.play().catch(() => {});
+        });
+      });
+    }
+
+    function bindViewerEvents() {
+      const d = state.selectedData;
+      if (!d) return;
+
+      el("viewerRemoveAudioBtn").addEventListener("click", () => removeAudio(d.key));
+      el("viewerDeleteBtn").addEventListener("click", () => deleteTranscript(d.key));
+
+      el("modeSegments").addEventListener("click", () => {
+        state.viewMode = "segments";
+        renderViewer();
+      });
+      el("modeText").addEventListener("click", () => {
+        state.viewMode = "text";
+        renderViewer();
+      });
+
+      el("transcriptSearch").addEventListener("input", (ev) => {
+        state.searchQuery = ev.target.value;
+        el("transcriptBody").innerHTML = renderTranscriptBody(d, state.searchQuery.trim());
+        updateMatchCount();
+        bindSegmentSeekEvents();
+      });
+
+      bindSegmentSeekEvents();
+
+      const audio = el("audioPlayer");
+      if (audio) {
+        audio.addEventListener("timeupdate", () => {
+          if (state.viewMode !== "segments") return;
+          const t = audio.currentTime;
+          const segs = d.segments || [];
+          let found = -1;
+          for (let i = 0; i < segs.length; i += 1) {
+            if (t >= segs[i].start && (t < segs[i].end || i === segs.length - 1)) {
+              found = i;
+              break;
+            }
+          }
+          if (found !== state.activeSegIdx) {
+            const prev = document.querySelector(`.seg-row[data-idx="${state.activeSegIdx}"]`);
+            if (prev) prev.classList.remove("active");
+            state.activeSegIdx = found;
+            if (found >= 0) {
+              const next = document.querySelector(`.seg-row[data-idx="${found}"]`);
+              if (next) next.classList.add("active");
+            }
+          }
+        });
+      }
+    }
+
+    async function removeAudio(key) {
+      if (!confirm(`Remove the downloaded MP3 for ${key}? The transcript will be kept.`)) return;
+      if (state.selectedKey === key) releaseAudioHandle();
+
+      const resp = await fetch(`/api/transcripts/${encodeURIComponent(key)}/media`, { method: "DELETE" });
+      if (!resp.ok) {
+        setMessage("Failed to remove audio file.", "error");
+        return;
+      }
+      const res = await resp.json();
+      setMessage(`Removed audio (${fmtBytes(res.freed_bytes)} freed). Transcript kept.`, "ok");
+      await refreshList();
+      if (state.selectedKey === key) await selectTranscript(key);
+    }
+
+    async function deleteTranscript(key) {
+      if (!confirm(`Delete transcript ${key} AND its downloaded MP3 file (if present)?`)) return;
+      if (state.selectedKey === key) releaseAudioHandle();
+
+      const resp = await fetch(`/api/transcripts/${encodeURIComponent(key)}?delete_media=true`, { method: "DELETE" });
+      if (!resp.ok) {
+        setMessage("Failed to delete transcript.", "error");
+        return;
+      }
+      if (state.selectedKey === key) {
+        state.selectedKey = null;
+        state.selectedData = null;
+        renderViewer();
+      }
+      setMessage(`Deleted ${key}.`, "ok");
+      await refreshList();
+    }
+
+    el("clearAllAudioBtn").addEventListener("click", async () => {
+      if (!confirm("Remove ALL downloaded MP3 files from disk? All transcripts will be kept.")) return;
+      releaseAudioHandle();
+      const resp = await fetch("/api/media", { method: "DELETE" });
+      if (!resp.ok) {
+        setMessage("Failed to clear downloaded audio.", "error");
+        return;
+      }
+      const res = await resp.json();
+      setMessage(`Removed ${res.removed_count} file(s), freed ${fmtBytes(res.freed_bytes)}.`, "ok");
+      await refreshList();
+      if (state.selectedKey) await selectTranscript(state.selectedKey);
+    });
+
+    el("listFilter").addEventListener("input", (ev) => {
+      state.listQuery = ev.target.value;
+      renderSidebar();
+    });
+
+    // Default to auto-detect for YouTube and zh for Bilibili, unless the user typed a language.
+    let languageEdited = false;
+    el("langInput").addEventListener("input", () => { languageEdited = true; });
+    el("urlInput").addEventListener("input", (ev) => {
+      if (!languageEdited) el("langInput").value = isYouTubeUrl(ev.target.value) ? "" : "zh";
+    });
+
+    el("transcribeForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const url = el("urlInput").value.trim();
+      const urlErr = validateUrlClient(url);
+      if (urlErr) {
+        setMessage(urlErr, "error");
+        return;
+      }
+
+      const model = el("modelInput").value.trim();
+      const modelErr = validateModelClient(model);
+      if (modelErr) {
+        setMessage(modelErr, "error");
+        return;
+      }
+      localStorage.setItem(MODEL_STORAGE_KEY, model);
+
+      const btn = el("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Working…";
+      setMessage("Fetching video and transcribing…", "info");
+
+      try {
+        const resp = await fetch("/api/transcribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            model,
+            language: el("langInput").value.trim(),
+            use_cc_first: el("useCcCheck").checked,
+            overwrite: el("overwriteCheck").checked,
+            cookies_browser: el("cookiesSelect").value,
+          }),
+        });
+        const payload = await resp.json();
+        if (!resp.ok) {
+          throw new Error(payload.detail || "Transcription failed.");
+        }
+        const t = payload.transcript;
+        state.selectedKey = t.key;
+        state.selectedData = t;
+        state.activeSegIdx = -1;
+        await refreshList();
+        renderViewer();
+        setMessage(
+          payload.cached
+            ? `Loaded cached transcript (${t.key}).`
+            : `Done (${t.source === "cc" ? "CC subtitles" : fmtCost(t.total_cost)}).`,
+          "ok"
+        );
+      } catch (err) {
+        setMessage(err.message || "Error running transcription.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Transcribe";
+      }
+    });
+
+    (async () => {
+      await loadConfig();
+      await refreshList();
+    })();
+  </script>
+</body>
+</html>
