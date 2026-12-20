@@ -1,6 +1,14 @@
 # Bilibili & YouTube Transcriber (OpenRouter · Audio-Only)
 
-A lightweight local web tool to transcribe Bilibili and YouTube videos using **OpenRouter** speech-to-text APIs (default: `qwen/qwen3-asr-1.7b`), with a FastAPI backend and single-page frontend running on **`http://127.0.0.1:8765`**.
+A lightweight local web tool to transcribe Bilibili and YouTube videos using **OpenRouter** speech-to-text APIs (default: `qwen/qwen3-asr-1.7b`), with a FastAPI backend and single-page frontend running on **`http://127.0.0.1:8765`**. It can also summarize a transcript, draw it as a mind map, quiz you on it, and organize your transcripts into folders.
+
+## Features
+
+- **Transcribe from a link or share text:** paste a Bilibili, `b23.tv` or YouTube link, or the whole text copied from the Bilibili app.
+- **Summarize:** a summary of the transcript, restructured by topic, with key takeaways.
+- **Mind Map:** the same content as a zoomable map that always stays inside its window.
+- **Quiz:** short-to-medium questions to answer in your own words, each checked against the transcript, with a notice when the transcript itself looks wrong.
+- **Folders:** group transcripts, together with their audio, in the column left of the list.
 
 ## Project Layout
 
@@ -57,10 +65,30 @@ Run:
 .venv/bin/python app.py
 ```
 
+## Summary, Mind Map & Quiz
+
+Open a transcript and use the buttons above it. All three use your `OPENROUTER_API_KEY`, send the transcript text to the model you choose, and show what each generation cost.
+
+- **AI model:** Paste any OpenRouter **chat** model ID into **AI Model** (default: `anthropic/claude-haiku-5.5`). This is separate from the speech-to-text model. Your browser remembers it; leave the field blank for the default.
+- **Regenerate:** Each section has a **Regenerate** button that replaces it. Regenerating the quiz gives new questions and clears your answers.
+- **Mind map:** Zoom with **+** / **−**, a trackpad pinch or Ctrl/Cmd + scroll, and drag to look around once zoomed in. Dragging stops at the edge of the map, and **Fit** shows all of it again.
+- **Quiz:** Unlocked once both the summary and the mind map exist. It asks three short questions (about one sentence) and three medium ones (about 2-4 sentences). Write your answer and click **Validate** (or press Ctrl/Cmd + Enter) to have the AI model judge its key points by meaning, so your own wording and small typos are fine. A partly correct answer is told what is missing.
+- **Transcript notices:** If the part of the transcript behind a question looks misheard or factually wrong, a yellow notice explains the problem. These notices and the grading come from an AI model, so they can be wrong too.
+- **Storage:** Results and quiz answers are saved inside the transcript's JSON file, and so are part of the `.json` export. Redoing a video with **Overwrite existing transcript** removes them, because they describe the old text.
+
+## Folders
+
+- Click **+ New**, type a name and press Enter. Hover over a folder to rename (✎) or delete (✕) it.
+- Move a transcript by dragging its card onto a folder, or with the folder menu on the card. Its audio belongs to the same folder.
+- New transcriptions go into the folder you have open.
+- Deleting a folder keeps its transcripts and audio; they move to **Unfiled**.
+- Folders are one level deep and saved in `data/folders.json`. Files on disk are not moved.
+
 ## Notes
 
-- **Model:** Paste any OpenRouter **speech-to-text** model ID in `provider/model` form, such as `qwen/qwen3-asr-1.7b` (the default), `qwen/qwen3-asr-0.6b` or `openai/whisper-large-v3-turbo`. Your browser remembers the last one used; leave the field blank for the default. To redo a saved video with another model, tick **Overwrite existing transcript** and untick **Use existing CC subtitles first**.
-- **Bilibili links:** `www.bilibili.com/video/BV...` (or `av...`); `?p=N` is preserved for multi-part uploads.
+- **Transcription model:** Paste any OpenRouter **speech-to-text** model ID in `provider/model` form, such as `qwen/qwen3-asr-1.7b` (the default), `qwen/qwen3-asr-0.6b` or `openai/whisper-large-v3-turbo`. Your browser remembers the last one used; leave the field blank for the default. To redo a saved video with another model, tick **Overwrite existing transcript** and untick **Use existing CC subtitles first**.
+- **Bilibili links:** `www.bilibili.com/video/BV...` (or `av...`); `?p=N` is preserved for multi-part uploads. `m.bilibili.com` links work too.
+- **Short links and share text:** `b23.tv/...` links are opened to find the video, and you can paste share text as is, such as `[6分钟解析RAG、LLM Wiki、Ontology三者关系-bilibili] https://b23.tv/0SMw9X3`. The first supported link in the text is used.
 - **YouTube links:** `youtube.com/watch?v=...`, `youtu.be/...`, `/shorts/...`, `/live/...` and `/embed/...`. Only the single video is transcribed, even if the link includes a playlist. Live streams work once they have ended.
 - **YouTube captions:** With **Use existing CC subtitles first** on, the uploader's captions in the spoken language are used, then YouTube's auto-generated ones (marked `(auto)`). YouTube's machine translations are never used; to get an uploader's translated captions, enter that language in **Language**. If no match is found, or the spoken language is unknown, the audio is transcribed instead. Untick the option to always transcribe the audio.
 - **Language:** Defaults to `zh` for Bilibili and auto-detect for YouTube. Enter a code such as `en` to override.

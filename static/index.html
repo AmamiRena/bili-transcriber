@@ -18,6 +18,8 @@
       --ok: #1b7f4b;
       --ok-soft: #e8f7ef;
       --mark: #fff0a6;
+      --warn: #8a5a00;
+      --warn-soft: #fff6dd;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
@@ -110,7 +112,7 @@
       font-family: inherit;
     }
 
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       outline: 2px solid var(--accent-soft);
       border-color: var(--accent);
     }
@@ -182,13 +184,84 @@
     main.workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 190px 340px minmax(0, 1fr);
       min-height: 0;
     }
 
     @media (max-width: 860px) {
       body { height: auto; min-height: 100vh; }
-      main.workspace { grid-template-columns: 1fr; }
+      main.workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    nav.folders {
+      background: #f9fbfe;
+      border-right: 1px solid var(--border);
+      padding: 12px 8px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .folders-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 8px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .folder-row {
+      display: flex;
+      align-items: center;
+      border-radius: 7px;
+      border: 1px solid transparent;
+    }
+    .folder-row:hover { background: #eef3fa; }
+    .folder-row.active { background: var(--accent-soft); }
+    .folder-row.drop-target { border-color: var(--accent); background: var(--accent-soft); }
+
+    .folder-row button {
+      border: 0;
+      background: none;
+      height: 32px;
+    }
+    .folder-row button:hover:not(:disabled) { background: none; }
+    .folder-select {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      text-align: left;
+    }
+    .folder-row.active .folder-select { color: var(--accent); }
+    .folder-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .folder-count {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .folder-tool {
+      padding: 0 5px;
+      color: var(--muted);
+      opacity: 0;
+    }
+    .folder-row:hover .folder-tool,
+    .folder-row:focus-within .folder-tool,
+    .folder-row.active .folder-tool { opacity: 1; }
+    .folder-tool:hover { color: var(--text); }
+    @media (hover: none) { .folder-tool { opacity: 1; } }
+
+    input.folder-input {
+      width: 100%;
+      height: 32px;
+      margin: 2px 0;
     }
 
     aside.sidebar {
@@ -270,6 +343,14 @@
     .card-actions {
       display: flex;
       gap: 6px;
+    }
+    .card-actions select {
+      flex: 1;
+      min-width: 0;
+      height: 27px;
+      padding: 0 4px;
+      font-size: 12px;
+      border-radius: 6px;
     }
 
     section.viewer {
@@ -424,6 +505,120 @@
       padding: 4px 2px;
     }
 
+    .ai-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .ai-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 240px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .ai-bar input { flex: 1; min-width: 0; }
+
+    #aiSections {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #aiSections:empty { display: none; }
+
+    .ai-section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .ai-section > summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .ai-section > summary::before { content: "▸"; color: var(--muted); }
+    .ai-section[open] > summary::before { content: "▾"; }
+    .ai-section[open] > summary { border-bottom: 1px solid var(--border); }
+    .ai-section > summary .sm { margin-left: auto; }
+    .ai-body { padding: 12px 14px; }
+    .ai-status { font-size: 13px; color: var(--muted); }
+    .ai-status.error { color: var(--danger); }
+    .ai-status + .ai-content { margin-top: 10px; }
+
+    .markdown { font-size: 14.5px; line-height: 1.7; }
+    .markdown > :first-child { margin-top: 0; }
+    .markdown > :last-child { margin-bottom: 0; }
+    .markdown h3, .markdown h4 { margin: 16px 0 6px; line-height: 1.4; }
+    .markdown h3 { font-size: 16px; }
+    .markdown h4 { font-size: 14.5px; }
+    .markdown p { margin: 8px 0; }
+    .markdown ul, .markdown ol { margin: 6px 0; padding-left: 22px; }
+
+    .mindmap {
+      display: flex;
+      flex-direction: column;
+      height: 520px;
+      max-height: 75vh;
+      border-radius: 7px;
+      background: #f9fbfe;
+      overflow: hidden;
+    }
+    .mindmap svg { display: block; width: 100%; flex: 1; min-height: 0; user-select: none; -webkit-user-select: none; }
+    .mindmap.pannable svg { cursor: grab; touch-action: none; }
+    .mindmap.dragging svg { cursor: grabbing; }
+    .mindmap text { font-family: var(--sans); fill: var(--text); }
+    .mindmap .root text { fill: #fff; font-weight: 700; }
+    .mindmap .branch text { font-weight: 700; }
+    .mindmap-controls {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      padding: 8px;
+    }
+
+    .quiz-list { margin: 0; padding-left: 22px; }
+    .quiz-item { padding: 4px 0 16px; font-size: 14.5px; line-height: 1.6; }
+    .quiz-item:last-child { padding-bottom: 0; }
+    .quiz-question { white-space: pre-line; }
+    .quiz-answer { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+    .quiz-answer textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 64px;
+      field-sizing: content; /* grows with the answer where supported; resizable by hand elsewhere */
+      max-height: 280px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+    .quiz-feedback {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 13.5px;
+    }
+    .quiz-feedback.correct { background: var(--ok-soft); }
+    .quiz-feedback.correct strong { color: var(--ok); }
+    .quiz-feedback.incorrect, .quiz-feedback.error { background: var(--danger-soft); }
+    .quiz-feedback.incorrect strong, .quiz-feedback.error { color: var(--danger); }
+    .quiz-feedback.partial { background: var(--accent-soft); }
+    .quiz-feedback.partial strong { color: var(--accent); }
+    .quiz-feedback.notice { background: var(--warn-soft); }
+    .quiz-feedback.notice strong { color: var(--warn); }
+
     mark {
       background: var(--mark);
       padding: 0 1px;
@@ -445,7 +640,7 @@
       <div class="submit-grid">
         <label class="field">
           Bilibili or YouTube URL
-          <input id="urlInput" type="text" placeholder="https://www.bilibili.com/video/BV… or https://www.youtube.com/watch?v=…" required />
+          <input id="urlInput" type="text" placeholder="Paste a link or share text: bilibili.com/video/BV…, b23.tv/…, youtube.com/watch?v=…" required />
         </label>
         <label class="field">
           OpenRouter Model
@@ -484,6 +679,14 @@
   </section>
 
   <main class="workspace">
+    <nav class="folders" aria-label="Folders">
+      <div class="folders-head">
+        <span>Folders</span>
+        <button id="newFolderBtn" class="sm" type="button">+ New</button>
+      </div>
+      <div id="folderList"></div>
+    </nav>
+
     <aside class="sidebar">
       <div class="sidebar-head">
         <input id="listFilter" type="search" placeholder="Filter transcripts by title or video ID…" />
@@ -512,9 +715,23 @@
       searchQuery: "",
       listQuery: "",
       activeSegIdx: -1,
+      folders: [],
+      folderFilter: "all", // "all", "unfiled" or a folder id
+      folderEditing: null, // "new" or the id of the folder being renamed
+      defaultAiModel: "",
+      aiStatus: {}, // `${key}:${kind}` -> { busy } or { error }
+      aiClosed: new Set(), // collapsed sections
+      quizDrafts: {}, // question id -> typed answer
+      quizStatus: {}, // question id -> { busy } or { error }
     };
 
     const MODEL_STORAGE_KEY = "transcriber.model";
+    const AI_MODEL_STORAGE_KEY = "transcriber.aiModel";
+    const AI_KINDS = {
+      summary: { title: "Summary", button: "Summarize" },
+      mindmap: { title: "Mind Map", button: "Mind Map" },
+      quiz: { title: "Quiz", button: "Quiz" },
+    };
 
     const el = (id) => document.getElementById(id);
 
@@ -577,12 +794,30 @@
         : `${escapeHtml(item.video_id)} · P${item.part}`;
     }
 
-    function isYouTubeUrl(raw) {
+    const YOUTUBE_HOST_RE = /^(youtu\.be|((www|m|music)\.)?youtube\.com)$/i;
+    const BILIBILI_HOST_RE = /^((www|m)\.)?bilibili\.com$/i;
+    const BILIBILI_SHORT_HOST_RE = /^b23\.tv$/i;
+
+    function hostOf(url) {
       try {
-        return /^(youtu\.be|((www|m|music)\.)?youtube\.com)$/i.test(new URL(raw.trim()).hostname);
+        return new URL(url).hostname;
       } catch {
-        return false;
+        return "";
       }
+    }
+
+    function isYouTubeUrl(raw) {
+      return YOUTUBE_HOST_RE.test(hostOf(extractVideoUrl(raw)));
+    }
+
+    // Picks the link out of share text such as "[Title-bilibili] https://b23.tv/xxxx". Mirrors the server.
+    function extractVideoUrl(raw) {
+      const urls = (raw.match(/https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi) || [])
+        .map((url) => url.replace(/[.,;:!?'()[\]]+$/, ""));
+      const supported = urls.find((url) =>
+        [YOUTUBE_HOST_RE, BILIBILI_HOST_RE, BILIBILI_SHORT_HOST_RE].some((re) => re.test(hostOf(url)))
+      );
+      return supported || urls[0] || raw.trim();
     }
 
     function validateUrlClient(raw) {
@@ -608,8 +843,11 @@
           ? null
           : "YouTube URL must link to a single video (watch?v=…, youtu.be/…, /shorts/… or /live/…).";
       }
-      if (parsed.hostname.toLowerCase() !== "www.bilibili.com") {
-        return "Only www.bilibili.com and YouTube video URLs are supported.";
+      if (BILIBILI_SHORT_HOST_RE.test(parsed.hostname)) {
+        return null; // the server opens the short link
+      }
+      if (!BILIBILI_HOST_RE.test(parsed.hostname)) {
+        return "Only Bilibili (including b23.tv) and YouTube video URLs are supported.";
       }
       if (!/^\/video\/(BV[0-9A-Za-z]+|av\d+)\/?$/.test(parsed.pathname)) {
         return "URL path must be /video/BV... or /video/av...";
@@ -628,6 +866,19 @@
         : "Model must be an OpenRouter ID in the form provider/model, e.g. qwen/qwen3-asr-1.7b.";
     }
 
+    async function api(path, method = "GET", body) {
+      const resp = await fetch(path, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const payload = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(typeof payload.detail === "string" ? payload.detail : `Request failed (HTTP ${resp.status}).`);
+      }
+      return payload;
+    }
+
     function releaseAudioHandle() {
       const audio = el("audioPlayer");
       if (audio) {
@@ -642,6 +893,8 @@
       const cfg = await resp.json();
       el("modelInput").placeholder = cfg.default_model;
       el("modelInput").value = localStorage.getItem(MODEL_STORAGE_KEY) || cfg.default_model;
+
+      state.defaultAiModel = cfg.default_llm_model;
 
       if (cfg.default_cookies_browser) {
         el("cookiesSelect").value = cfg.default_cookies_browser;
@@ -661,27 +914,165 @@
       const resp = await fetch("/api/transcripts");
       const data = await resp.json();
       state.items = data.items || [];
+      state.folders = data.folders || [];
+      if (!["all", "unfiled"].includes(state.folderFilter) && !state.folders.some((f) => f.id === state.folderFilter)) {
+        state.folderFilter = "all";
+      }
       state.totalMediaBytes = data.total_media_bytes || 0;
       renderSidebar();
     }
 
+    function inFolder(item, filter) {
+      if (filter === "all") return true;
+      return filter === "unfiled" ? !item.folder_id : item.folder_id === filter;
+    }
+
+    function renderFolders() {
+      const row = (id, name, editable) => {
+        if (editable && state.folderEditing === id) {
+          return `<input class="folder-input" type="text" maxlength="60" value="${escapeHtml(name)}" aria-label="Folder name" />`;
+        }
+        const count = state.items.filter((item) => inFolder(item, id)).length;
+        const tools = editable
+          ? `<button class="folder-tool" type="button" data-folder-action="rename" title="Rename folder" aria-label="Rename ${escapeHtml(name)}">✎</button>
+             <button class="folder-tool" type="button" data-folder-action="delete" title="Delete folder" aria-label="Delete ${escapeHtml(name)}">✕</button>`
+          : "";
+        const active = state.folderFilter === id;
+        return `
+          <div class="folder-row ${active ? "active" : ""}" data-folder="${escapeHtml(id)}">
+            <button class="folder-select" type="button" title="${escapeHtml(name)}" ${active ? 'aria-current="true"' : ""}>
+              <span class="folder-name">${escapeHtml(name)}</span>
+              <span class="folder-count">${count}</span>
+            </button>
+            ${tools}
+          </div>
+        `;
+      };
+
+      const container = el("folderList");
+      const typed = container.querySelector(".folder-input")?.value; // survives a list refresh
+      container.innerHTML =
+        row("all", "All transcripts") +
+        row("unfiled", "Unfiled") +
+        state.folders.map((f) => row(f.id, f.name, true)).join("") +
+        (state.folderEditing === "new"
+          ? `<input class="folder-input" type="text" maxlength="60" placeholder="Name, then Enter" aria-label="New folder name" />`
+          : "");
+
+      container.querySelectorAll(".folder-row").forEach((node) => {
+        const id = node.dataset.folder;
+        node.querySelector(".folder-select").addEventListener("click", () => {
+          state.folderFilter = id;
+          renderSidebar();
+        });
+        node.querySelector('[data-folder-action="rename"]')?.addEventListener("click", () => editFolderName(id));
+        node.querySelector('[data-folder-action="delete"]')?.addEventListener("click", () => deleteFolder(id));
+
+        if (id === "all") return;
+        node.addEventListener("dragover", (ev) => {
+          if (!ev.dataTransfer.types.includes("application/x-transcript")) return;
+          ev.preventDefault();
+          node.classList.add("drop-target");
+        });
+        node.addEventListener("dragleave", (ev) => {
+          if (!node.contains(ev.relatedTarget)) node.classList.remove("drop-target");
+        });
+        node.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          node.classList.remove("drop-target");
+          const key = ev.dataTransfer.getData("application/x-transcript");
+          if (key) moveTranscript(key, id === "unfiled" ? null : id);
+        });
+      });
+
+      const input = container.querySelector(".folder-input");
+      if (input) {
+        input.addEventListener("keydown", (ev) => {
+          if (ev.isComposing) return; // Enter/Escape belong to the Chinese input method here
+          if (ev.key === "Enter") {
+            saveFolderName(input.value);
+          } else if (ev.key === "Escape") {
+            state.folderEditing = null;
+            renderFolders();
+          }
+        });
+        if (typed !== undefined) input.value = typed;
+      }
+    }
+
+    function editFolderName(id) {
+      state.folderEditing = null;
+      renderFolders(); // drops any other name being typed
+      state.folderEditing = id;
+      renderFolders();
+      const input = document.querySelector(".folder-input");
+      input.focus();
+      input.select();
+    }
+
+    async function saveFolderName(name) {
+      const id = state.folderEditing;
+      try {
+        if (id === "new") {
+          state.folderFilter = (await api("/api/folders", "POST", { name })).id;
+        } else {
+          await api(`/api/folders/${id}`, "PATCH", { name });
+        }
+      } catch (err) {
+        setMessage(err.message, "error");
+        return;
+      }
+      state.folderEditing = null;
+      setMessage("");
+      await refreshList();
+    }
+
+    async function deleteFolder(id) {
+      const folder = state.folders.find((f) => f.id === id);
+      if (!confirm(`Delete folder "${folder.name}"? Its transcripts and audio are kept and become unfiled.`)) return;
+      try {
+        await api(`/api/folders/${id}`, "DELETE");
+      } catch (err) {
+        setMessage(err.message, "error");
+      }
+      await refreshList();
+    }
+
+    async function moveTranscript(key, folderId) {
+      try {
+        await api(`/api/transcripts/${encodeURIComponent(key)}/folder`, "PUT", { folder_id: folderId });
+      } catch (err) {
+        setMessage(err.message, "error");
+      }
+      await refreshList();
+    }
+
+    el("newFolderBtn").addEventListener("click", () => editFolderName("new"));
+
     function renderSidebar() {
+      renderFolders();
       el("storageSummary").textContent = `Audio on disk: ${fmtBytes(state.totalMediaBytes)}`;
       el("clearAllAudioBtn").disabled = state.totalMediaBytes === 0;
 
       const q = state.listQuery.trim().toLowerCase();
+      const visible = state.items.filter((item) => inFolder(item, state.folderFilter));
       const filtered = q
-        ? state.items.filter(
+        ? visible.filter(
             (item) =>
               item.title.toLowerCase().includes(q) ||
               item.video_id.toLowerCase().includes(q) ||
               item.key.toLowerCase().includes(q)
           )
-        : state.items;
+        : visible;
 
       const container = el("transcriptList");
       if (!filtered.length) {
-        container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">No saved transcripts yet.</div>`;
+        const emptyText = !state.items.length
+          ? "No saved transcripts yet."
+          : q
+            ? "No transcripts match this filter."
+            : "Nothing here yet. Drag a transcript onto this folder, or use its folder menu.";
+        container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">${emptyText}</div>`;
         return;
       }
 
@@ -692,7 +1083,7 @@
             ? `<span class="badge audio-on">MP3 · ${fmtBytes(item.media_bytes)}</span>`
             : `<span class="badge audio-off">Audio removed</span>`;
           return `
-            <div class="card ${active}" data-key="${escapeHtml(item.key)}">
+            <div class="card ${active}" draggable="true" data-key="${escapeHtml(item.key)}">
               <div class="card-title">${escapeHtml(item.title)}</div>
               <div class="card-meta">
                 <span class="badge">${videoLabel(item)}</span>
@@ -707,6 +1098,12 @@
                 <button class="sm danger" data-action="delete" data-key="${escapeHtml(item.key)}">
                   Delete
                 </button>
+                <select data-key="${escapeHtml(item.key)}" aria-label="Move to folder" title="Move to folder">
+                  <option value="">Unfiled</option>
+                  ${state.folders
+                    .map((f) => `<option value="${escapeHtml(f.id)}" ${f.id === item.folder_id ? "selected" : ""}>${escapeHtml(f.name)}</option>`)
+                    .join("")}
+                </select>
               </div>
             </div>
           `;
@@ -715,8 +1112,15 @@
 
       container.querySelectorAll(".card").forEach((card) => {
         card.addEventListener("click", (ev) => {
-          if (ev.target.closest("button")) return;
+          if (ev.target.closest("button, select")) return;
           selectTranscript(card.dataset.key);
+        });
+        card.addEventListener("dragstart", (ev) => {
+          ev.dataTransfer.setData("application/x-transcript", card.dataset.key);
+          ev.dataTransfer.effectAllowed = "move";
+        });
+        card.querySelector("select").addEventListener("change", (ev) => {
+          moveTranscript(card.dataset.key, ev.target.value || null);
         });
       });
 
@@ -789,6 +1193,17 @@
 
           <div class="audio-box">${audioHtml}</div>
 
+          <div class="ai-bar">
+            ${Object.entries(AI_KINDS)
+              .map(([kind, { button }]) => `<button type="button" class="primary sm" data-ai="${kind}">${button}</button>`)
+              .join("")}
+            <label>
+              AI Model
+              <input id="aiModelInput" type="text" value="${escapeHtml(aiModel())}" placeholder="${escapeHtml(state.defaultAiModel)}" autocomplete="off" autocapitalize="off" spellcheck="false" title="Any OpenRouter chat model ID, used for the summary, mind map and quiz; leave blank for the default" />
+            </label>
+          </div>
+          <div id="aiSections"></div>
+
           <div class="search-row">
             <div class="search-wrap">
               <input id="transcriptSearch" type="search" value="${escapeHtml(q)}" placeholder="Search within transcript…" />
@@ -806,6 +1221,439 @@
 
       updateMatchCount();
       bindViewerEvents();
+      Object.keys(AI_KINDS).forEach(renderAiSection);
+    }
+
+    function aiModel() {
+      return localStorage.getItem(AI_MODEL_STORAGE_KEY) ?? state.defaultAiModel;
+    }
+
+    function updateAiButtons() {
+      const d = state.selectedData;
+      document.querySelectorAll("button[data-ai]").forEach((btn) => {
+        const kind = btn.dataset.ai;
+        const locked = kind === "quiz" && !(d.ai?.summary && d.ai?.mindmap);
+        btn.disabled = locked || Boolean(state.aiStatus[`${d.key}:${kind}`]?.busy);
+        btn.title = locked ? "Create the summary and mind map first" : "";
+      });
+    }
+
+    // Sections update one at a time so audio playback and half-typed answers are never interrupted.
+    function renderAiSection(kind) {
+      const d = state.selectedData;
+      const container = el("aiSections");
+      if (!d || !container) return;
+      updateAiButtons();
+
+      const section = d.ai?.[kind];
+      const status = state.aiStatus[`${d.key}:${kind}`] || {};
+      let node = container.querySelector(`[data-section="${kind}"]`);
+      if (!section && !status.busy && !status.error) {
+        node?.remove();
+        return;
+      }
+      if (!node) {
+        node = document.createElement("details");
+        node.className = "ai-section";
+        node.dataset.section = kind;
+        node.open = !state.aiClosed.has(kind);
+        node.addEventListener("toggle", () => {
+          if (node.open) state.aiClosed.delete(kind);
+          else state.aiClosed.add(kind);
+        });
+        const kinds = Object.keys(AI_KINDS);
+        const next = [...container.children].find((c) => kinds.indexOf(c.dataset.section) > kinds.indexOf(kind));
+        container.insertBefore(node, next || null);
+      }
+
+      const statusHtml = status.busy
+        ? `<div class="ai-status" role="status">${section ? "Regenerating" : "Generating"}… this can take up to a minute.</div>`
+        : status.error
+          ? `<div class="ai-status error" role="alert">${escapeHtml(status.error)}</div>`
+          : "";
+      node.innerHTML = `
+        <summary>
+          ${AI_KINDS[kind].title}
+          ${section ? `<span class="badge">${escapeHtml(section.model)}</span><span class="badge">${fmtCost(section.cost)}</span>` : ""}
+          <button type="button" class="sm" ${status.busy ? "disabled" : ""}>${status.busy ? "Working…" : section ? "Regenerate" : "Retry"}</button>
+        </summary>
+        <div class="ai-body">${statusHtml}${section ? `<div class="ai-content"></div>` : ""}</div>
+      `;
+      node.querySelector("summary button").addEventListener("click", (ev) => {
+        ev.preventDefault(); // don't collapse the section
+        generateAi(kind);
+      });
+      if (!section) return;
+      const content = node.querySelector(".ai-content");
+      if (kind === "summary") {
+        content.innerHTML = `<div class="markdown">${renderMarkdown(section.markdown)}</div>`;
+      } else if (kind === "mindmap") {
+        renderMindmap(content, section.root);
+      } else {
+        renderQuiz(content, d.key, section.questions);
+      }
+    }
+
+    async function generateAi(kind) {
+      const { key, created_at: version } = state.selectedData;
+      const id = `${key}:${kind}`;
+      const model = aiModel().trim();
+      const modelErr = validateModelClient(model);
+      if (modelErr) {
+        setMessage(modelErr.replace("qwen/qwen3-asr-1.7b", state.defaultAiModel), "error");
+        return;
+      }
+      // The user may open another transcript, or redo this one, before the reply arrives.
+      const isCurrent = () => state.selectedData?.key === key && state.selectedData.created_at === version;
+
+      state.aiStatus[id] = { busy: true };
+      state.aiClosed.delete(kind);
+      const open = document.querySelector(`[data-section="${kind}"]`);
+      if (open) open.open = true;
+      renderAiSection(kind);
+      try {
+        const section = await api(`/api/transcripts/${encodeURIComponent(key)}/ai/${kind}`, "POST", { model });
+        delete state.aiStatus[id];
+        if (isCurrent()) state.selectedData.ai = { ...state.selectedData.ai, [kind]: section };
+      } catch (err) {
+        state.aiStatus[id] = { error: err.message };
+      }
+      if (state.selectedData?.key === key) renderAiSection(kind);
+    }
+
+    // Covers the Markdown the summary prompt allows. Text is escaped first, so model output can't inject HTML.
+    function renderMarkdown(source) {
+      const inline = (text) =>
+        escapeHtml(text)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      const html = [];
+      const lists = []; // open lists, outermost first: { tag, indent }
+      const closeLists = (indent) => {
+        while (lists.length && lists[lists.length - 1].indent > indent) html.push(`</li></${lists.pop().tag}>`);
+      };
+      for (const line of source.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if (item) {
+          const indent = item[1].replace(/\t/g, "    ").length;
+          const tag = /\d/.test(item[2]) ? "ol" : "ul";
+          closeLists(indent);
+          const current = lists[lists.length - 1];
+          if (current && current.indent === indent && current.tag === tag) {
+            html.push("</li>");
+          } else {
+            if (current && current.indent === indent) html.push(`</li></${lists.pop().tag}>`);
+            lists.push({ tag, indent });
+            // Sub-bullets can split a numbered list, so keep the number the model wrote.
+            html.push(tag === "ol" ? `<ol start="${parseInt(item[2], 10)}">` : "<ul>");
+          }
+          html.push(`<li>${inline(item[3])}`);
+          continue;
+        }
+        if (lists.length && /^\s/.test(line)) {
+          html.push(` ${inline(line.trim())}`); // continuation of the list item
+          continue;
+        }
+        closeLists(-1);
+        const heading = line.match(/^(#{1,6})\s+(.*?)\s*#*$/);
+        if (heading) {
+          const tag = heading[1].length <= 2 ? "h3" : "h4";
+          html.push(`<${tag}>${inline(heading[2])}</${tag}>`);
+        } else if (!/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+          html.push(`<p>${inline(line.trim())}</p>`);
+        }
+      }
+      closeLists(-1);
+      return html.join("");
+    }
+
+    const MINDMAP_COLORS = ["#0073e6", "#1b7f4b", "#b35900", "#8e3fc4", "#c2385f", "#0b7f8c"];
+    const measureCtx = document.createElement("canvas").getContext("2d");
+
+    function wrapText(text, maxWidth, font) {
+      measureCtx.font = font;
+      const width = (t) => measureCtx.measureText(t).width;
+      const lines = [];
+      let line = "";
+      const add = (piece) => {
+        if (line && width(line + piece) > maxWidth) {
+          lines.push(line.trimEnd());
+          line = "";
+        }
+        line = line ? line + piece : piece.trimStart();
+      };
+      // Break between Chinese characters and between Latin words; split a word only if it can't fit a line.
+      // Closing punctuation stays with the character before it.
+      for (const token of text.match(/[\x21-\x7e\u00a1-\u024f]+|\s+|.[、，。：；！？）》」』”’]*/gu) || []) {
+        if (width(token) > maxWidth) [...token].forEach(add);
+        else add(token);
+      }
+      if (line.trim()) lines.push(line.trimEnd());
+      return { lines, width: Math.max(...lines.map(width)) };
+    }
+
+    // Narrows the box while the line count stays the same, so no line is left with a single character.
+    function wrapBalanced(text, maxWidth, font) {
+      let best = wrapText(text, maxWidth, font);
+      for (let w = best.width - 6; best.lines.length > 1 && w > 40; w -= 6) {
+        const next = wrapText(text, w, font);
+        if (next.lines.length > best.lines.length) break;
+        if (next.width < best.width) best = next;
+      }
+      return best;
+    }
+
+    // Branches sit on both sides of the root. Returns boxes and links with the origin at the top-left.
+    function layoutMindmap(root) {
+      const GAP_X = 30;
+      const GAP_Y = 10;
+      const build = (raw, depth, color) => {
+        const size = depth === 0 ? 16 : 13;
+        const weight = depth <= 1 ? 700 : 400;
+        const text = wrapBalanced(raw.title, depth === 0 ? 150 : 126, `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`);
+        const node = { depth, color, size, lines: text.lines, w: text.width + 22, h: text.lines.length * size * 1.35 + 12 };
+        node.children = raw.children.map((child, i) =>
+          build(child, depth + 1, depth === 0 ? MINDMAP_COLORS[i % MINDMAP_COLORS.length] : color)
+        );
+        node.total = Math.max(node.h, stackHeight(node.children));
+        return node;
+      };
+      const stackHeight = (nodes) => nodes.reduce((sum, n) => sum + n.total, 0) + GAP_Y * Math.max(0, nodes.length - 1);
+
+      const tree = build(root, 0, MINDMAP_COLORS[0]);
+      const right = [];
+      const left = [];
+      const half = stackHeight(tree.children) / 2;
+      let used = 0;
+      tree.children.forEach((branch) => {
+        (used + branch.total / 2 <= half || !right.length ? right : left).push(branch);
+        used += branch.total;
+      });
+
+      const nodes = [tree];
+      const links = [];
+      tree.x = -tree.w / 2;
+      tree.y = -tree.h / 2;
+      const place = (parent, children, dir, edge, centerY) => {
+        let y = centerY - stackHeight(children) / 2;
+        children.forEach((child) => {
+          const cy = y + child.total / 2;
+          child.x = dir > 0 ? edge + GAP_X : edge - GAP_X - child.w;
+          child.y = cy - child.h / 2;
+          y += child.total + GAP_Y;
+          nodes.push(child);
+          links.push({ color: child.color, x1: edge, parent, x2: dir > 0 ? child.x : child.x + child.w, y2: cy, dir });
+          place(child, child.children, dir, dir > 0 ? child.x + child.w : child.x, cy);
+        });
+      };
+      place(tree, right, 1, tree.w / 2, 0);
+      place(tree, left, -1, -tree.w / 2, 0);
+
+      const pad = 16;
+      const minX = Math.min(...nodes.map((n) => n.x)) - pad;
+      const minY = Math.min(...nodes.map((n) => n.y)) - pad;
+      nodes.forEach((n) => { n.x -= minX; n.y -= minY; });
+      links.forEach((l) => { l.x1 -= minX; l.x2 -= minX; l.y2 -= minY; l.y1 = l.parent.y + l.parent.h / 2; });
+      return {
+        nodes,
+        links,
+        width: Math.max(...nodes.map((n) => n.x + n.w)) + pad,
+        height: Math.max(...nodes.map((n) => n.y + n.h)) + pad,
+      };
+    }
+
+    function renderMindmap(container, root) {
+      const map = layoutMindmap(root);
+      const linksSvg = map.links
+        .map((l) => {
+          const mid = (l.x1 + l.x2) / 2;
+          return `<path d="M${l.x1} ${l.y1}C${mid} ${l.y1} ${mid} ${l.y2} ${l.x2} ${l.y2}" fill="none" stroke="${l.color}" stroke-opacity="0.55" stroke-width="1.6" />`;
+        })
+        .join("");
+      const nodesSvg = map.nodes
+        .map((n) => {
+          const lines = n.lines
+            .map((line, i) => `<tspan x="${n.x + n.w / 2}" y="${n.y + 6 + n.size * (1.35 * i + 1.02)}">${escapeHtml(line)}</tspan>`)
+            .join("");
+          return `
+            <g class="${["root", "branch"][n.depth] || ""}">
+              <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" fill="${n.depth === 0 ? n.color : "#fff"}" stroke="${n.color}" stroke-width="${n.depth === 1 ? 2 : 1}" />
+              <text text-anchor="middle" font-size="${n.size}">${lines}</text>
+            </g>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="mindmap">
+          <div class="mindmap-controls">
+            <button type="button" class="sm" data-zoom="out" aria-label="Zoom out">−</button>
+            <button type="button" class="sm" data-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" class="sm" data-zoom="fit">Fit</button>
+          </div>
+          <svg role="img" aria-label="Mind map: ${escapeHtml(root.title)}"><g>${linksSvg}${nodesSvg}</g></svg>
+        </div>
+      `;
+
+      const box = container.querySelector(".mindmap");
+      const svg = box.querySelector("svg");
+      const layer = svg.querySelector("g");
+      const view = { scale: 0, x: 0, y: 0, fitted: true };
+      const fitScale = () => Math.min(1, svg.clientWidth / map.width, svg.clientHeight / map.height);
+
+      // Keeps the map in the window: an axis that fits is centred, a larger one can't be dragged past its edge.
+      const clampAxis = (pos, size, room) => (size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, pos)));
+      const apply = () => {
+        if (!svg.clientWidth) return; // section is collapsed
+        const min = fitScale();
+        view.scale = view.fitted ? min : Math.min(Math.max(2, min), Math.max(min, view.scale));
+        view.fitted = view.scale <= min + 1e-6;
+        const w = map.width * view.scale;
+        const h = map.height * view.scale;
+        view.x = clampAxis(view.x, w, svg.clientWidth);
+        view.y = clampAxis(view.y, h, svg.clientHeight);
+        layer.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.scale})`);
+        box.classList.toggle("pannable", w > svg.clientWidth + 0.5 || h > svg.clientHeight + 0.5);
+        box.querySelector('[data-zoom="out"]').disabled = view.fitted;
+        box.querySelector('[data-zoom="fit"]').disabled = view.fitted;
+        box.querySelector('[data-zoom="in"]').disabled = view.scale >= 2;
+      };
+      const zoomAt = (factor, px, py) => {
+        const next = Math.min(2, Math.max(fitScale(), view.scale * factor));
+        view.x = px - ((px - view.x) * next) / view.scale;
+        view.y = py - ((py - view.y) * next) / view.scale;
+        view.scale = next;
+        view.fitted = false;
+        apply();
+      };
+
+      box.querySelectorAll("[data-zoom]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.zoom === "fit") {
+            view.fitted = true;
+            apply();
+          } else {
+            zoomAt(btn.dataset.zoom === "in" ? 1.3 : 1 / 1.3, svg.clientWidth / 2, svg.clientHeight / 2);
+          }
+        });
+      });
+      // Trackpad pinch arrives as ctrl+wheel; a plain wheel keeps scrolling the page.
+      svg.addEventListener("wheel", (ev) => {
+        if (!ev.ctrlKey && !ev.metaKey) return;
+        ev.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        zoomAt(Math.exp(-ev.deltaY * 0.01), ev.clientX - rect.left, ev.clientY - rect.top);
+      }, { passive: false });
+
+      let drag = null;
+      svg.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0 || !box.classList.contains("pannable")) return;
+        drag = { px: ev.clientX, py: ev.clientY, x: view.x, y: view.y };
+        svg.setPointerCapture(ev.pointerId);
+        box.classList.add("dragging");
+      });
+      svg.addEventListener("pointermove", (ev) => {
+        if (!drag) return;
+        view.x = drag.x + ev.clientX - drag.px;
+        view.y = drag.y + ev.clientY - drag.py;
+        apply();
+      });
+      const endDrag = () => {
+        drag = null;
+        box.classList.remove("dragging");
+      };
+      svg.addEventListener("pointerup", endDrag);
+      svg.addEventListener("pointercancel", endDrag);
+
+      new ResizeObserver(apply).observe(svg); // also runs the first layout, and again when the section opens
+    }
+
+    const VERDICTS = { correct: "Correct", partial: "Partly correct", incorrect: "Incorrect" };
+
+    function renderQuiz(container, key, questions) {
+      container.innerHTML = `<ol class="quiz-list">${questions
+        .map(
+          (q) => `
+            <li class="quiz-item" data-question="${escapeHtml(q.id)}">
+              <div class="quiz-question">${escapeHtml(q.question)}</div>
+              <form class="quiz-answer">
+                <textarea rows="2" maxlength="2000" aria-label="Your answer" placeholder="Answer in your own words" title="Ctrl/Cmd + Enter to validate">${escapeHtml(state.quizDrafts[q.id] ?? q.result?.user_answer ?? "")}</textarea>
+                <button type="submit">Validate</button>
+              </form>
+              <div class="quiz-result" aria-live="polite"></div>
+            </li>
+          `
+        )
+        .join("")}</ol>`;
+
+      container.querySelectorAll(".quiz-item").forEach((node) => {
+        const question = questions.find((q) => q.id === node.dataset.question);
+        const form = node.querySelector("form");
+        const input = node.querySelector("textarea");
+        input.addEventListener("input", () => {
+          state.quizDrafts[question.id] = input.value;
+          updateQuizItem(question);
+        });
+        input.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) form.requestSubmit();
+        });
+        form.addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          validateAnswer(key, question, input.value.trim());
+        });
+        updateQuizItem(question);
+      });
+    }
+
+    function updateQuizItem(question) {
+      const node = document.querySelector(`[data-question="${question.id}"]`);
+      if (!node) return; // another transcript is open
+      const status = state.quizStatus[question.id] || {};
+      const input = node.querySelector("textarea");
+      const btn = node.querySelector("button");
+      input.readOnly = Boolean(status.busy);
+      btn.disabled = Boolean(status.busy) || !input.value.trim();
+      btn.textContent = status.busy ? "Checking…" : "Validate";
+
+      const r = question.result;
+      let html = "";
+      if (status.error) {
+        html = `<div class="quiz-feedback error">${escapeHtml(status.error)}</div>`;
+      } else if (r && !status.busy && r.user_answer === input.value.trim()) {
+        html = `
+          <div class="quiz-feedback ${r.verdict}">
+            <strong>${VERDICTS[r.verdict]}.</strong> ${escapeHtml(r.explanation)}
+            ${r.verdict === "correct" ? "" : `<div>Reference answer: ${escapeHtml(question.answer)}</div>`}
+          </div>
+          ${r.transcript_issue ? `<div class="quiz-feedback notice"><strong>The transcript may be inaccurate here.</strong> ${escapeHtml(r.transcript_issue)}</div>` : ""}
+        `;
+      }
+      node.querySelector(".quiz-result").innerHTML = html;
+    }
+
+    async function validateAnswer(key, question, answer) {
+      if (!answer || state.quizStatus[question.id]?.busy) return;
+      state.quizStatus[question.id] = { busy: true };
+      updateQuizItem(question);
+      try {
+        question.result = await api(
+          `/api/transcripts/${encodeURIComponent(key)}/ai/quiz/${question.id}/validate`,
+          "POST",
+          { answer, model: aiModel().trim() }
+        );
+        delete state.quizStatus[question.id];
+      } catch (err) {
+        state.quizStatus[question.id] = { error: err.message };
+      }
+      // Reopening the transcript meanwhile loads a new copy of the question.
+      const shown = state.selectedData?.ai?.quiz?.questions.find((q) => q.id === question.id);
+      if (shown) {
+        shown.result = question.result;
+        updateQuizItem(shown);
+      }
     }
 
     function renderTranscriptBody(d, query) {
@@ -864,6 +1712,22 @@
 
       el("viewerRemoveAudioBtn").addEventListener("click", () => removeAudio(d.key));
       el("viewerDeleteBtn").addEventListener("click", () => deleteTranscript(d.key));
+
+      el("aiModelInput").addEventListener("input", (ev) => {
+        localStorage.setItem(AI_MODEL_STORAGE_KEY, ev.target.value.trim());
+      });
+      document.querySelectorAll("button[data-ai]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const kind = btn.dataset.ai;
+          if (!state.selectedData.ai?.[kind]) {
+            generateAi(kind);
+            return;
+          }
+          const section = document.querySelector(`[data-section="${kind}"]`);
+          section.open = true;
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
 
       el("modeSegments").addEventListener("click", () => {
         state.viewMode = "segments";
@@ -970,7 +1834,7 @@
 
     el("transcribeForm").addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const url = el("urlInput").value.trim();
+      const url = extractVideoUrl(el("urlInput").value);
       const urlErr = validateUrlClient(url);
       if (urlErr) {
         setMessage(urlErr, "error");
@@ -1012,6 +1876,15 @@
         state.selectedData = t;
         state.activeSegIdx = -1;
         await refreshList();
+        const saved = state.items.find((item) => item.key === t.key);
+        if (saved && !inFolder(saved, state.folderFilter)) {
+          if (payload.cached || saved.folder_id) {
+            state.folderFilter = "all"; // already filed elsewhere: show it rather than move it
+            renderSidebar();
+          } else {
+            await moveTranscript(t.key, state.folderFilter);
+          }
+        }
         renderViewer();
         setMessage(
           payload.cached
