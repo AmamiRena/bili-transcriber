@@ -1,0 +1,52 @@
+section.submit-bar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+
+.submit-grid {
+  display: grid;
+  grid-template-columns: 1fr 270px 100px 140px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 1024px) {
+  .submit-grid { grid-template-columns: 1fr 1fr; }
+}
+
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.submit-options {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.submit-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#formMessage {
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: auto;
+}
+#formMessage.error { color: var(--danger); }
+#formMessage.info { color: var(--accent); }
+#formMessage.ok { color: var(--ok); }

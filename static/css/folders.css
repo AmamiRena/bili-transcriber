@@ -1,0 +1,70 @@
+nav.folders {
+  background: #f9fbfe;
+  border-right: 1px solid var(--border);
+  padding: 12px 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.folders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.folder-row:hover { background: #eef3fa; }
+.folder-row.active { background: var(--accent-soft); }
+.folder-row.drop-target { border-color: var(--accent); background: var(--accent-soft); }
+
+.folder-row button {
+  border: 0;
+  background: none;
+  height: 32px;
+}
+.folder-row button:hover:not(:disabled) { background: none; }
+.folder-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  text-align: left;
+}
+.folder-row.active .folder-select { color: var(--accent); }
+.folder-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.folder-tool {
+  padding: 0 5px;
+  color: var(--muted);
+  opacity: 0;
+}
+.folder-row:hover .folder-tool,
+.folder-row:focus-within .folder-tool,
+.folder-row.active .folder-tool { opacity: 1; }
+.folder-tool:hover { color: var(--text); }
+@media (hover: none) { .folder-tool { opacity: 1; } }
+
+input.folder-input {
+  width: 100%;
+  height: 32px;
+  margin: 2px 0;
+}

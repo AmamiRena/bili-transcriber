@@ -1,0 +1,8 @@
+.translation-bar select { min-width: 130px; }
+.ai-bar .translation-language { flex: 0 0 auto; min-width: 0; }
+.ai-bar .translation-language input { width: 150px; }
+
+.ai-section .toggle-group button {
+  height: 25px;
+  padding: 0 9px;
+}

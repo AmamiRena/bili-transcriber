@@ -1,0 +1,56 @@
+.ai-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ai-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 240px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ai-bar input { flex: 1; min-width: 0; }
+
+#aiSections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#aiSections:empty { display: none; }
+
+.ai-section {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ai-section > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ai-section > summary::before { content: "▸"; color: var(--muted); }
+.ai-section[open] > summary::before { content: "▾"; }
+.ai-section[open] > summary { border-bottom: 1px solid var(--border); }
+.ai-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ai-body { padding: 12px 14px; }
+.ai-status { font-size: 13px; color: var(--muted); }
+.ai-status.error { color: var(--danger); }
+.ai-notice:not(:empty) + .ai-content:not(:empty) { margin-top: 10px; }
+
+.markdown { font-size: 14.5px; line-height: 1.7; }
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown h3, .markdown h4 { margin: 16px 0 6px; line-height: 1.4; }
+.markdown h3 { font-size: 16px; }
+.markdown h4 { font-size: 14.5px; }
+.markdown p { margin: 8px 0; }
+.markdown ul, .markdown ol { margin: 6px 0; padding-left: 22px; }

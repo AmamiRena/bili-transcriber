@@ -1,0 +1,21 @@
+.mindmap {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+  max-height: 75vh;
+  border-radius: 7px;
+  background: #f9fbfe;
+  overflow: hidden;
+}
+.mindmap svg { display: block; width: 100%; flex: 1; min-height: 0; user-select: none; -webkit-user-select: none; }
+.mindmap.pannable svg { cursor: grab; touch-action: none; }
+.mindmap.dragging svg { cursor: grabbing; }
+.mindmap text { font-family: var(--sans); fill: var(--text); }
+.mindmap .root text { fill: #fff; font-weight: 700; }
+.mindmap .branch text { font-weight: 700; }
+.mindmap-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px;
+}

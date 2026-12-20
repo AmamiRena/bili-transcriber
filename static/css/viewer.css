@@ -1,0 +1,139 @@
+section.viewer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 22px;
+  overflow-y: auto;
+}
+
+.empty-state {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+  max-width: 420px;
+  line-height: 1.5;
+}
+
+.viewer-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.viewer-header h2 {
+  margin: 0 0 6px 0;
+  font-size: 18px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.viewer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.viewer-meta a {
+  color: var(--accent);
+  text-decoration: none;
+  font-family: var(--mono);
+}
+.viewer-meta a:hover { text-decoration: underline; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.audio-box {
+  border: 1px solid var(--border);
+  background: #f9fbfe;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.audio-box audio {
+  width: 100%;
+  height: 36px;
+}
+
+.audio-removed {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.search-wrap input { flex: 1; }
+
+.segments {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  align-items: start;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.seg-row:hover { background: #f4f7fc; }
+.seg-row.active {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.seg-ts {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  height: auto;
+  text-align: left;
+  cursor: pointer;
+}
+.seg-ts:hover { text-decoration: underline; background: none; }
+.seg-ts:disabled { color: var(--muted); cursor: default; text-decoration: none; opacity: 0.7; }
+
+.full-text {
+  font-size: 14.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  padding: 4px 2px;
+}
+
+mark {
+  background: var(--mark);
+  padding: 0 1px;
+  border-radius: 2px;
+}
