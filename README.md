@@ -8,7 +8,9 @@ A lightweight local web tool to transcribe Bilibili and YouTube videos using **O
 - **Summarize:** a summary of the transcript, restructured by topic, with key takeaways.
 - **Mind Map:** the same content as a zoomable map that always stays inside its window.
 - **Quiz:** short-to-medium questions to answer in your own words, each checked against the transcript, with a notice when the transcript itself looks wrong.
-- **Translate:** read the summary, mind map and quiz in a second language, and switch back to the original at any time.
+- **Translate:** read the transcript, summary, mind map and quiz in a second language, and switch back to the original at any time.
+- **Copy & export:** copy the transcript, summary or quiz to the clipboard, and save the mind map as PNG or SVG.
+- **Cost tracking:** each transcript shows everything spent on it, from transcription to translations and answer checks.
 - **Folders:** group transcripts, together with their audio, in the column left of the list.
 
 ## Project Layout
@@ -27,6 +29,7 @@ bili-transcriber/
 │   ├── audio.py        # audio download, conversion and splitting
 │   ├── ytdlp.py        # yt-dlp options shared by the two above
 │   ├── openrouter.py   # speech-to-text and chat requests
+│   ├── idempotency.py  # runs each paid AI request once
 │   ├── ai/             # summary.py, mindmap.py, quiz.py, translation.py; common.py is shared
 │   └── routes/         # web endpoints, one file per function
 └── static/             # frontend (no build step)
@@ -89,17 +92,23 @@ Open a transcript and use the buttons above it. All three use your `OPENROUTER_A
 - **Mind map:** Zoom with **+** / **−**, a trackpad pinch or Ctrl/Cmd + scroll, and drag to look around once zoomed in. Dragging stops at the edge of the map, and **Fit** shows all of it again.
 - **Quiz:** Unlocked once both the summary and the mind map exist. It asks three short questions (about one sentence) and three medium ones (about 2-4 sentences). Write your answer and click **Validate** (or press Ctrl/Cmd + Enter) to have the AI model judge its key points by meaning, so your own wording and small typos are fine. A partly correct answer is told what is missing.
 - **Transcript notices:** If the part of the transcript behind a question looks misheard or factually wrong, a yellow notice explains the problem. These notices and the grading come from an AI model, so they can be wrong too.
+- **Copy & export:** **Copy** in the summary and quiz headers puts the version shown on the clipboard: the summary as Markdown, the quiz as numbered questions with reference answers. The mind map has **Export PNG** and **Export SVG**, which save the whole map whatever the zoom.
+- **No double charges:** a section is generated once; clicking again, a double click or a second open page gets the saved one. **Regenerate** makes exactly one new version per confirmation, even if the request is sent twice. Validating an answer that was already graded shows the saved grade.
 - **Storage:** Results and quiz answers are saved inside the transcript's JSON file, and so are part of the `.json` export. Redoing a video with **Overwrite existing transcript** removes them, because they describe the old text.
 
 ## Translation
 
-Each section has its own **Translate to …** button. After you confirm, the translation appears and the button becomes an **Original / [language]** toggle, such as **Original / Japanese**. Switching is instant and free.
+The transcript and each section have their own **Translate to …** button. After you confirm, the translation appears and the button becomes an **Original / [language]** toggle, such as **Original / Japanese**. Switching is instant and free.
 
 - **Translate to:** English by default. Pick another language at any time, or choose **Other…** to type one. Sections not yet translated into it show the original until you click **Translate**.
 - **Translation Model:** Any OpenRouter chat model ID (default: `deepseek/deepseek-v4.1-flash-1214`). It is separate from **AI Model**, which still writes the sections and grades the quiz. Your browser remembers both settings.
 - **Quiz:** Questions and reference answers are translated, and your answers stay when you switch. You can answer in any language. Feedback is written in the language shown when you click **Validate**, and stays in it.
-- **Storage:** Translations are saved with the section, one per language, so going back to an earlier language costs nothing. They are part of the `.json` export. Regenerating a section removes its translations.
-- The transcript itself and the `.txt` and `.srt` exports are not translated.
+- **Transcript:** Translated line by line, so timestamps, search and **Copy** work on the translation too: **Copy** gives timestamped lines in **Segments** and plain text in **Full Text**. A long transcript is sent in parts, which can take a few minutes.
+- **Storage:** Translations are saved with the transcript or section, one per language, so going back to an earlier language costs nothing. They are part of the `.json` export. Regenerating a section removes its translations. The `.txt` and `.srt` exports stay in the original language.
+
+## Costs
+
+The cost on a transcript's card and in its header is everything spent on it: transcription, summary, mind map, quiz, translations and answer checks. Hover over it for the breakdown. Regenerating adds the new cost rather than replacing the old one, and so does redoing a video with **Overwrite existing transcript**. A reply OpenRouter charged for but that couldn't be used (cut off or malformed) still counts. For transcripts saved before this was tracked, the total starts from the results still saved.
 
 ## Folders
 

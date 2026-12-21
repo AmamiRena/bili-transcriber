@@ -42,7 +42,9 @@ def run_llm(
     json_output: bool,
     parse: Callable[[str], dict[str, Any]],
     default_model: str = DEFAULT_LLM_MODEL,
+    charge: Callable[[float], None] | None = None,
 ) -> dict[str, Any]:
+    """Run a model and parse its reply. charge gets what the call cost, whether or not the reply is usable."""
     model = raw_model.strip() or default_model
     if not MODEL_SLUG_RE.match(model):
         raise HTTPException(
@@ -50,7 +52,7 @@ def run_llm(
             detail=f"Invalid AI model ID. Use the OpenRouter format provider/model, e.g. {default_model}.",
         )
     try:
-        content, cost = call_openrouter_chat(system_prompt, user_content, model, json_output)
+        content, cost = call_openrouter_chat(system_prompt, user_content, model, json_output, charge)
         result = parse(content)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

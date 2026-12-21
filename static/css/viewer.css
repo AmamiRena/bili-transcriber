@@ -137,3 +137,19 @@ mark {
   padding: 0 1px;
   border-radius: 2px;
 }
+
+.transcript-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.transcript-title { font-size: 14px; font-weight: 700; }
+#transcriptBadges { display: inline-flex; gap: 8px; }
+#transcriptNotice:empty { display: none; }
+.transcript-head .toggle-group button {
+  height: 25px;
+  padding: 0 9px;
+}

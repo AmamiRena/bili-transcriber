@@ -2,6 +2,7 @@
 
 import { api } from "../api.js";
 import { escapeHtml } from "../dom.js";
+import { emit } from "../events.js";
 import { aiModel } from "../settings.js";
 import { state } from "../state.js";
 import { shownTranslation } from "./translation.js";
@@ -10,6 +11,16 @@ const VERDICTS = { correct: "Correct", partial: "Partly correct", incorrect: "In
 
 // Answers and results belong to the original questions; a translation only replaces the texts.
 const textsOf = (question, translation) => translation?.questions.find((q) => q.id === question.id) || question;
+
+// The questions and reference answers as plain text, for the clipboard.
+export function quizText(questions, translation) {
+  return questions
+    .map((q, i) => {
+      const { question, answer } = textsOf(q, translation);
+      return `${i + 1}. ${question}\n   Reference answer: ${answer}`;
+    })
+    .join("\n\n");
+}
 
 export function renderQuiz(container, key, questions, translation) {
   container.innerHTML = `<ol class="quiz-list">${questions
@@ -86,6 +97,7 @@ async function validateAnswer(key, question, answer, language) {
   } catch (err) {
     state.quizStatus[question.id] = { error: err.message };
   }
+  emit("spent");
   // Reopening the transcript meanwhile loads a new copy of the question.
   const shown = state.selectedData?.ai?.quiz?.questions.find((q) => q.id === question.id);
   if (shown) {

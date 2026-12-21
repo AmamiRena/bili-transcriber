@@ -1,6 +1,6 @@
-// Mind map layout, drawing, zoom and drag.
+// Mind map layout, drawing, zoom, drag and export.
 
-import { escapeHtml } from "../dom.js";
+import { downloadBlob, escapeHtml } from "../dom.js";
 
 const MINDMAP_COLORS = ["#0073e6", "#1b7f4b", "#b35900", "#8e3fc4", "#c2385f", "#0b7f8c"];
 const measureCtx = document.createElement("canvas").getContext("2d");
@@ -97,8 +97,8 @@ function layoutMindmap(root) {
   };
 }
 
-export function renderMindmap(container, root) {
-  const map = layoutMindmap(root);
+// Links and nodes, styled with attributes only, so the same markup also works as a file of its own.
+function mapMarkup(map) {
   const linksSvg = map.links
     .map((l) => {
       const mid = (l.x1 + l.x2) / 2;
@@ -113,11 +113,49 @@ export function renderMindmap(container, root) {
       return `
         <g class="${["root", "branch"][n.depth] || ""}">
           <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" fill="${n.depth === 0 ? n.color : "#fff"}" stroke="${n.color}" stroke-width="${n.depth === 1 ? 2 : 1}" />
-          <text text-anchor="middle" font-size="${n.size}">${lines}</text>
+          <text text-anchor="middle" font-size="${n.size}" font-weight="${n.depth <= 1 ? 700 : 400}" fill="${n.depth === 0 ? "#fff" : "#172033"}">${lines}</text>
         </g>
       `;
     })
     .join("");
+  return linksSvg + nodesSvg;
+}
+
+// Saves the whole map, whatever the zoom, as an SVG or a PNG at twice its size.
+export async function exportMindmap(root, format, filename) {
+  const map = layoutMindmap(root);
+  const width = Math.ceil(map.width);
+  const height = Math.ceil(map.height);
+  const font = escapeHtml(getComputedStyle(document.body).fontFamily);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${font}"><rect width="100%" height="100%" fill="#f9fbfe" />${mapMarkup(map)}</svg>`;
+  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  if (format === "svg") {
+    downloadBlob(svgBlob, `${filename}.svg`);
+    return;
+  }
+  const url = URL.createObjectURL(svgBlob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, width, height);
+    const png = await new Promise((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not create the PNG."))), "image/png")
+    );
+    downloadBlob(png, `${filename}.png`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function renderMindmap(container, root) {
+  const map = layoutMindmap(root);
 
   container.innerHTML = `
     <div class="mindmap">
@@ -126,7 +164,7 @@ export function renderMindmap(container, root) {
         <button type="button" class="sm" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" class="sm" data-zoom="fit">Fit</button>
       </div>
-      <svg role="img" aria-label="Mind map: ${escapeHtml(root.title)}"><g>${linksSvg}${nodesSvg}</g></svg>
+      <svg role="img" aria-label="Mind map: ${escapeHtml(root.title)}"><g>${mapMarkup(map)}</g></svg>
     </div>
   `;
 

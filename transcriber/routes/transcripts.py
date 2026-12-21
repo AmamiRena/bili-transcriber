@@ -37,7 +37,7 @@ def list_transcripts() -> dict[str, Any]:
             summary = summary_item(record)
             summary["folder_id"] = folder_data["assignments"].get(summary["key"])
             items.append(summary)
-            total_cost += float(summary.get("total_cost") or 0.0)
+            total_cost += float(summary["aggregate_cost"])
         except Exception:
             continue
 

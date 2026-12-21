@@ -2,7 +2,7 @@
 
 import { el, escapeHtml } from "./dom.js";
 import { on } from "./events.js";
-import { fmtBytes, fmtCost, fmtTime, videoLabel } from "./format.js";
+import { costBreakdown, fmtBytes, fmtCost, fmtTime, videoLabel } from "./format.js";
 import { clearAllAudio, deleteTranscript, inFolder, moveTranscript, removeAudio, selectTranscript } from "./library.js";
 import { state } from "./state.js";
 
@@ -44,7 +44,7 @@ function renderSidebar() {
           <div class="card-meta">
             <span class="badge">${videoLabel(item)}</span>
             <span class="badge">${fmtTime(item.duration)}</span>
-            <span class="badge">${fmtCost(item.total_cost)}</span>
+            <span class="badge" title="${escapeHtml(costBreakdown(item.costs))}">${fmtCost(item.aggregate_cost)}</span>
             ${audioBadge}
           </div>
           <div class="card-actions">

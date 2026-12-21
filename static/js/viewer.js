@@ -1,9 +1,10 @@
 // The open transcript: details, audio player, search and text.
 
 import { aiBarHtml, bindAiBar, renderAllAiSections } from "./ai/sections.js";
-import { el, escapeHtml, escapeRegex, highlightText } from "./dom.js";
+import { bindTranslationControls, shownTranslation, translationControlsHtml } from "./ai/translation.js";
+import { copyText, el, escapeHtml, escapeRegex, highlightText } from "./dom.js";
 import { on } from "./events.js";
-import { fmtBytes, fmtCost, fmtTime, videoLabel } from "./format.js";
+import { costBreakdown, fmtBytes, fmtCost, fmtTime, videoLabel } from "./format.js";
 import { deleteTranscript, removeAudio } from "./library.js";
 import { state } from "./state.js";
 
@@ -32,7 +33,7 @@ function renderViewer() {
           <span class="badge">${escapeHtml(d.model)}</span>
           <span class="badge">lang: ${escapeHtml(d.language || "auto")}</span>
           <span class="badge">${fmtTime(d.duration)}</span>
-          <span class="badge">${fmtCost(d.total_cost)}</span>
+          <span id="viewerCost" class="badge" title="${escapeHtml(costBreakdown(d.costs))}">${fmtCost(d.aggregate_cost)}</span>
           <span class="badge">${segs.length} segments</span>
           ${d.media_exists ? `<span class="badge audio-on">MP3 · ${fmtBytes(d.media_bytes)}</span>` : `<span class="badge audio-off">No audio on disk</span>`}
         </div>
@@ -53,6 +54,13 @@ function renderViewer() {
       ${aiBarHtml()}
       <div id="aiSections"></div>
 
+      <div class="transcript-head">
+        <span class="transcript-title">Transcript</span>
+        <span id="transcriptBadges"></span>
+        <span id="transcriptActions" class="ai-actions"></span>
+      </div>
+      <div id="transcriptNotice"></div>
+
       <div class="search-row">
         <div class="search-wrap">
           <input id="transcriptSearch" type="search" value="${escapeHtml(q)}" placeholder="Search within transcript…" />
@@ -70,14 +78,64 @@ function renderViewer() {
 
   updateMatchCount();
   bindViewerEvents();
+  renderTranscriptHead();
   renderAllAiSections();
 }
 
+// The texts on screen: the original, or the translation chosen with the toggle.
+function shownSegments(d) {
+  const texts = shownTranslation("transcript")?.texts;
+  return (d.segments || []).map((seg, i) => (texts ? { ...seg, text: texts[i] ?? seg.text } : seg));
+}
+
+function shownFullText(d) {
+  const translation = shownTranslation("transcript");
+  if (translation) return translation.texts.join("\n");
+  return d.text || (d.segments || []).map((s) => s.text).join("\n");
+}
+
+function renderTranscriptHead() {
+  const d = state.selectedData;
+  const actions = el("transcriptActions");
+  if (!d || !actions) return;
+  const translation = shownTranslation("transcript");
+  el("transcriptBadges").innerHTML = translation
+    ? `<span class="badge">${escapeHtml(translation.model)}</span><span class="badge">${fmtCost(translation.cost)}</span>`
+    : "";
+  actions.innerHTML = `
+    ${translationControlsHtml("transcript")}
+    <button type="button" class="sm" data-copy title="Copy the transcript as shown: with timestamps in Segments, plain in Full Text">Copy</button>
+  `;
+  bindTranslationControls(actions, "transcript", "Transcript");
+  actions.querySelector("[data-copy]").addEventListener("click", (ev) => {
+    const text = state.viewMode === "text"
+      ? shownFullText(d)
+      : shownSegments(d).map((seg) => `[${fmtTime(seg.start)}] ${seg.text}`).join("\n");
+    copyText(text, ev.currentTarget);
+  });
+
+  const status = state.aiStatus[`${d.key}:transcript`] || {};
+  el("transcriptNotice").innerHTML = status.busy
+    ? `<div class="ai-status" role="status">${escapeHtml(status.busy)}… a long transcript can take a few minutes.</div>`
+    : status.error
+      ? `<div class="ai-status error" role="alert">${escapeHtml(status.error)}</div>`
+      : "";
+}
+
+// After translating or switching language: redraws the transcript without touching the audio or search box.
+function refreshTranscript() {
+  const d = state.selectedData;
+  if (!d || !el("transcriptBody")) return;
+  renderTranscriptHead();
+  el("transcriptBody").innerHTML = renderTranscriptBody(d, state.searchQuery.trim());
+  updateMatchCount();
+  bindSegmentSeekEvents();
+}
+
 function renderTranscriptBody(d, query) {
-  const segs = d.segments || [];
+  const segs = shownSegments(d);
   if (state.viewMode === "text") {
-    const text = d.text || segs.map((s) => s.text).join("\n");
-    return `<div class="full-text">${highlightText(text, query)}</div>`;
+    return `<div class="full-text">${highlightText(shownFullText(d), query)}</div>`;
   }
   if (!segs.length) {
     return `<div style="color:var(--muted);font-size:13px;">No segments recorded.</div>`;
@@ -106,8 +164,8 @@ function updateMatchCount() {
     return;
   }
   const haystack = state.viewMode === "text"
-    ? (d.text || (d.segments || []).map((s) => s.text).join("\n"))
-    : (d.segments || []).map((s) => s.text).join("\n");
+    ? shownFullText(d)
+    : shownSegments(d).map((s) => s.text).join("\n");
   const matches = haystack.match(new RegExp(escapeRegex(q), "gi"));
   node.textContent = `${matches ? matches.length : 0} match${matches && matches.length === 1 ? "" : "es"}`;
 }
@@ -176,4 +234,17 @@ function bindViewerEvents() {
   }
 }
 
+// The list was reloaded, for example after something was paid for: update the total in the header.
+function updateCostBadge() {
+  const badge = el("viewerCost");
+  const item = state.items.find((i) => i.key === state.selectedData?.key);
+  if (!badge || !item) return;
+  badge.textContent = fmtCost(item.aggregate_cost);
+  badge.title = costBreakdown(item.costs);
+}
+
 on("transcript", renderViewer);
+on("list", updateCostBadge);
+on("ai-sections", (kind) => {
+  if (!kind || kind === "transcript") refreshTranscript();
+});

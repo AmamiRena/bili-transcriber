@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -78,8 +79,10 @@ def call_openrouter_chat(
     user_content: str,
     model: str,
     json_output: bool,
+    charge: Callable[[float], None] | None = None,
 ) -> tuple[str, float]:
-    """Return (reply text, cost in USD)."""
+    """Return (reply text, cost in USD). charge gets the cost as soon as it is known, also for a reply that
+    turns out to be unusable, since OpenRouter bills it anyway."""
     api_key = get_api_key()
     if not api_key:
         raise HTTPException(status_code=400, detail="OPENROUTER_API_KEY is not set in .env.")
@@ -117,6 +120,9 @@ def call_openrouter_chat(
         payload = resp.json()
     except ValueError:
         payload = {}
+    cost = float((payload.get("usage") or {}).get("cost") or 0.0)
+    if charge and cost:
+        charge(cost)
     choice = (payload.get("choices") or [{}])[0]
     # A provider failure can arrive as HTTP 200 with an error in the body.
     error = payload.get("error") or choice.get("error")
@@ -129,4 +135,4 @@ def call_openrouter_chat(
     content = str((choice.get("message") or {}).get("content") or "").strip()
     if not content:
         raise RuntimeError("The AI model returned an empty reply. Try again or use another AI model.")
-    return content, float((payload.get("usage") or {}).get("cost") or 0.0)
+    return content, cost

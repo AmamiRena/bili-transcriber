@@ -2,7 +2,7 @@
 
 import { api } from "./api.js";
 import { el, setMessage } from "./dom.js";
-import { emit } from "./events.js";
+import { emit, on } from "./events.js";
 import { fmtBytes } from "./format.js";
 import { state } from "./state.js";
 
@@ -100,3 +100,6 @@ export async function clearAllAudio() {
   await refreshList();
   if (state.selectedKey) await selectTranscript(state.selectedKey);
 }
+
+// Something was paid for (or may have been): the totals in the list and the viewer change.
+on("spent", () => refreshList().catch(() => {}));

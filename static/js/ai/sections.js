@@ -2,14 +2,14 @@
 
 import { api } from "../api.js";
 import { confirmAction } from "../dialog.js";
-import { el, escapeHtml, setMessage } from "../dom.js";
-import { on } from "../events.js";
+import { copyText, el, escapeHtml, setMessage } from "../dom.js";
+import { emit, on } from "../events.js";
 import { fmtCost } from "../format.js";
 import { AI_MODEL_STORAGE_KEY, aiModel, validateModelClient } from "../settings.js";
 import { state } from "../state.js";
 import { renderMarkdown } from "./markdown.js";
-import { renderMindmap } from "./mindmap.js";
-import { renderQuiz } from "./quiz.js";
+import { exportMindmap, renderMindmap } from "./mindmap.js";
+import { quizText, renderQuiz } from "./quiz.js";
 import {
   bindTranslationBar,
   bindTranslationControls,
@@ -110,6 +110,7 @@ function renderAiSection(kind) {
     ${shown ? `<span class="badge">${escapeHtml(shown.model)}</span><span class="badge">${fmtCost(shown.cost)}</span>` : ""}
     <span class="ai-actions">
       ${section ? translationControlsHtml(kind) : ""}
+      ${section ? extraActionsHtml(kind) : ""}
       <button type="button" class="sm" data-generate ${status.busy ? "disabled" : ""}>${status.busy ? "Working…" : section ? "Regenerate" : "Retry"}</button>
     </span>
   `;
@@ -118,7 +119,10 @@ function renderAiSection(kind) {
     if (section) regenerateAi(kind);
     else generateAi(kind);
   });
-  if (section) bindTranslationControls(header, kind, AI_KINDS[kind].title);
+  if (section) {
+    bindTranslationControls(header, kind, AI_KINDS[kind].title);
+    bindExtraActions(header, kind, section, translation);
+  }
 
   node.querySelector(".ai-notice").innerHTML = status.busy
     ? `<div class="ai-status" role="status">${escapeHtml(status.busy)}… this can take up to a minute.</div>`
@@ -138,9 +142,41 @@ function renderAiSection(kind) {
   }
 }
 
+// Copy for the summary and quiz, export for the mind map. They act on the version shown.
+function extraActionsHtml(kind) {
+  if (kind === "mindmap") {
+    return `
+      <button type="button" class="sm" data-export="png" title="Save the whole mind map as an image">Export PNG</button>
+      <button type="button" class="sm" data-export="svg" title="Save the whole mind map as a scalable drawing">Export SVG</button>
+    `;
+  }
+  return `<button type="button" class="sm" data-copy title="Copy to the clipboard">Copy</button>`;
+}
+
+function bindExtraActions(header, kind, section, translation) {
+  const shown = translation || section;
+  header.querySelector("[data-copy]")?.addEventListener("click", (ev) => {
+    ev.preventDefault(); // don't collapse the section
+    const text = kind === "summary" ? shown.markdown : quizText(section.questions, translation);
+    copyText(text, ev.currentTarget);
+  });
+  header.querySelectorAll("[data-export]").forEach((btn) => {
+    btn.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      const suffix = translation ? `_${translation.language.replace(/[^\p{L}\p{N}]+/gu, "-")}` : "";
+      try {
+        await exportMindmap(shown.root, btn.dataset.export, `${state.selectedData.key}_mindmap${suffix}`);
+      } catch (err) {
+        setMessage(err.message || "Could not export the mind map.", "error");
+      }
+    });
+  });
+}
+
 async function regenerateAi(kind) {
   const { title } = AI_KINDS[kind];
   const { key } = state.selectedData;
+  const replace = state.selectedData.ai[kind].created_at;
   const confirmed = await confirmAction({
     title: `Regenerate the ${title}?`,
     details: [
@@ -153,10 +189,12 @@ async function regenerateAi(kind) {
     confirmLabel: "Regenerate",
   });
   // A transcription finishing behind the pop-up opens another transcript.
-  if (confirmed && state.selectedData?.key === key) generateAi(kind);
+  if (confirmed && state.selectedData?.key === key) generateAi(kind, replace);
 }
 
-async function generateAi(kind) {
+// replace: the created_at of the section being regenerated. The server makes one section per request,
+// so a repeated or doubled request gets the same one and isn't paid for twice.
+async function generateAi(kind, replace) {
   const { key, created_at: version } = state.selectedData;
   const id = `${key}:${kind}`;
   if (state.aiStatus[id]?.busy) return;
@@ -174,16 +212,21 @@ async function generateAi(kind) {
   const open = document.querySelector(`[data-section="${kind}"]`);
   if (open) open.open = true;
   renderAiSection(kind);
+  const previous = state.selectedData.ai?.[kind]?.created_at;
   try {
-    const section = await api(`/api/transcripts/${encodeURIComponent(key)}/ai/${kind}`, "POST", { model });
+    const section = await api(`/api/transcripts/${encodeURIComponent(key)}/ai/${kind}`, "POST", { model, replace });
     delete state.aiStatus[id];
-    state.aiTranslated.delete(id); // the new section has no translations yet
+    if (section.created_at !== previous) state.aiTranslated.delete(id); // a new section has no translations yet
     if (isCurrent()) state.selectedData.ai = { ...state.selectedData.ai, [kind]: section };
   } catch (err) {
     state.aiStatus[id] = { error: err.message };
   }
+  emit("spent");
   if (state.selectedData?.key === key) renderAiSection(kind);
 }
 
-// Redraws one section, or all of them after a change of language.
-on("ai-sections", (kind) => (kind ? renderAiSection(kind) : renderAllAiSections()));
+// Redraws one section, or all of them after a change of language. The transcript is drawn by viewer.js.
+on("ai-sections", (kind) => {
+  if (!kind) renderAllAiSections();
+  else if (AI_KINDS[kind]) renderAiSection(kind);
+});

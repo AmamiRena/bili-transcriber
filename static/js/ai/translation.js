@@ -1,5 +1,7 @@
-// Translating sections: the language and model settings, the buttons in a section's header, and which
-// version of a section is shown. A translation is stored in its section under the lowercase language name.
+// Translating the transcript and the AI sections: the language and model settings, the Translate button or
+// Original/translation toggle, and which version is shown. A translation is stored in its section under the
+// lowercase language name; the transcript's are in the "transcript" entry of the AI data, so `kind` below
+// is "transcript", "summary", "mindmap" or "quiz".
 
 import { api } from "../api.js";
 import { confirmAction } from "../dialog.js";
@@ -29,6 +31,9 @@ export function shownTranslation(kind) {
   const d = state.selectedData;
   return state.aiTranslated.has(`${d.key}:${kind}`) ? savedTranslation(d.ai?.[kind]) : undefined;
 }
+
+// What a translation was made from; it belongs to that version only.
+const versionOf = (d, kind) => (kind === "transcript" ? d?.created_at : d?.ai?.[kind]?.created_at);
 
 export function translationBarHtml() {
   return `
@@ -99,7 +104,7 @@ function renderLanguageInput() {
 
 // The toggle once the section is translated into the chosen language, otherwise the Translate button.
 export function translationControlsHtml(kind) {
-  const section = state.selectedData.ai[kind];
+  const section = state.selectedData.ai?.[kind];
   const language = escapeHtml(targetLanguage());
   if (!savedTranslation(section)) {
     const busy = state.aiStatus[`${state.selectedData.key}:${kind}`]?.busy;
@@ -133,7 +138,7 @@ export function bindTranslationControls(node, kind, title) {
 
 async function translate(kind, title) {
   const { key } = state.selectedData;
-  const source = state.selectedData.ai[kind];
+  const version = versionOf(state.selectedData, kind);
   const id = `${key}:${kind}`;
   const language = targetLanguage();
   const model = translationModel().trim();
@@ -146,6 +151,7 @@ async function translate(kind, title) {
     title: `Translate the ${title} to ${language}?`,
     details: [
       `Translation model: ${model || state.defaultTranslationModel}`,
+      ...(kind === "transcript" ? ["A long transcript is translated in parts and can take a few minutes."] : []),
       "This uses your OpenRouter credit. The original is kept.",
     ],
     confirmLabel: "Translate",
@@ -155,17 +161,21 @@ async function translate(kind, title) {
   state.aiStatus[id] = { busy: `Translating to ${language}` };
   state.aiClosed.delete(kind);
   emit("ai-sections", kind);
+  const path = kind === "transcript" ? "translate" : `ai/${kind}/translate`;
   try {
-    const translation = await api(`/api/transcripts/${encodeURIComponent(key)}/ai/${kind}/translate`, "POST", { language, model });
+    const translation = await api(`/api/transcripts/${encodeURIComponent(key)}/${path}`, "POST", { language, model });
     delete state.aiStatus[id];
-    // Reopening the transcript meanwhile loads a new copy of the section.
-    const current = state.selectedData?.key === key ? state.selectedData.ai?.[kind] : undefined;
-    if (current?.created_at === source.created_at) {
-      current.translations = { ...current.translations, [language.toLowerCase()]: translation };
+    // Reopening the transcript meanwhile loads a new copy of it; regenerating a section drops its translations.
+    const d = state.selectedData;
+    if (d?.key === key && versionOf(d, kind) === version) {
+      d.ai ??= {};
+      d.ai[kind] ??= {};
+      d.ai[kind].translations = { ...d.ai[kind].translations, [language.toLowerCase()]: translation };
     }
     if (language === targetLanguage()) state.aiTranslated.add(id);
   } catch (err) {
     state.aiStatus[id] = { error: err.message };
   }
+  emit("spent");
   if (state.selectedData?.key === key) emit("ai-sections", kind);
 }

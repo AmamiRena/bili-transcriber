@@ -28,6 +28,23 @@ export function fmtCost(cost) {
   return n === 0 ? "Free" : `$${n.toFixed(n < 0.01 ? 5 : 4)}`;
 }
 
+const COST_PARTS = {
+  transcribe: "Transcription",
+  summary: "Summary",
+  mindmap: "Mind map",
+  quiz: "Quiz",
+  translation: "Translation",
+  validation: "Answer checks",
+};
+
+// Tooltip for a transcript's total cost: what it was spent on.
+export function costBreakdown(costs) {
+  const lines = Object.entries(COST_PARTS)
+    .filter(([part]) => Number(costs?.[part]) > 0)
+    .map(([part, label]) => `${label}: ${fmtCost(costs[part])}`);
+  return ["Total spent on this transcript, regenerations included", ...lines].join("\n");
+}
+
 // YouTube videos have no parts; transcripts saved before YouTube support have no site.
 export function videoLabel(item) {
   return item.site === "youtube"
