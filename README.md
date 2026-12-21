@@ -13,6 +13,11 @@ A lightweight local web tool to transcribe Bilibili and YouTube videos using **O
 - **Cost tracking:** each transcript shows everything spent on it, from transcription to translations and answer checks.
 - **Folders:** group transcripts, together with their audio, in the column left of the list.
 
+## Visual
+
+![img](./img/27af3fc29fda4d90c21610411d77f2858c9f4e16.png)  ![img](./img/171a7c3588cf3cd69fb174a0f909b7f9efb2df76.png)
+
+
 ## Project Layout
 
 ```text
