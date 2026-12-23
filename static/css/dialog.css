@@ -10,3 +10,5 @@
 .confirm-dialog h2 { margin: 0 0 8px; font-size: 16px; }
 .confirm-dialog p { margin: 6px 0; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .confirm-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.page-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.page-pickers label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }

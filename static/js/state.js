@@ -20,5 +20,5 @@ export const state = {
   aiTranslated: new Set(), // `${key}:${kind}` of sections switched to their translation
   aiClosed: new Set(), // collapsed sections
   quizDrafts: {}, // question id -> typed answer
-  quizStatus: {}, // question id -> { busy } or { error }
+  quizStatus: {}, // question id, or created_at of a quiz for Submit all -> { busy } or { error }
 };

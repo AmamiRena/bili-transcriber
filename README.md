@@ -7,9 +7,9 @@ A lightweight local web tool to transcribe Bilibili and YouTube videos using **O
 - **Transcribe from a link or share text:** paste a Bilibili, `b23.tv` or YouTube link, or the whole text copied from the Bilibili app.
 - **Summarize:** a summary of the transcript, restructured by topic, with key takeaways.
 - **Mind Map:** the same content as a zoomable map that always stays inside its window.
-- **Quiz:** short-to-medium questions to answer in your own words, each checked against the transcript, with a notice when the transcript itself looks wrong.
+- **Quiz:** questions to answer in your own words, each checked against the transcript, with a notice when the transcript itself looks wrong.
 - **Translate:** read the transcript, summary, mind map and quiz in a second language, and switch back to the original at any time.
-- **Copy & export:** copy the transcript, summary or quiz to the clipboard, and save the mind map as PNG or SVG.
+- **Copy & export:** copy the transcript, summary or quiz to the clipboard or save them as Markdown, and save the mind map as PNG or SVG.
 - **Cost tracking:** each transcript shows everything spent on it, from transcription to translations and answer checks.
 - **Folders:** group transcripts, together with their audio, in the column left of the list.
 
@@ -95,9 +95,9 @@ Open a transcript and use the buttons above it. All three use your `OPENROUTER_A
 - **AI model:** Paste any OpenRouter **chat** model ID into **AI Model** (default: `anthropic/claude-haiku-5.5`). This is separate from the speech-to-text model. Your browser remembers it; leave the field blank for the default.
 - **Regenerate:** Each section has a **Regenerate** button that replaces it. Regenerating the quiz gives new questions and clears your answers. A pop-up asks you to confirm first.
 - **Mind map:** Zoom with **+** / **−**, a trackpad pinch or Ctrl/Cmd + scroll, and drag to look around once zoomed in. Dragging stops at the edge of the map, and **Fit** shows all of it again.
-- **Quiz:** Unlocked once both the summary and the mind map exist. It asks three short questions (about one sentence) and three medium ones (about 2-4 sentences). Write your answer and click **Validate** (or press Ctrl/Cmd + Enter) to have the AI model judge its key points by meaning, so your own wording and small typos are fine. A partly correct answer is told what is missing.
+- **Quiz:** Unlocked once both the summary and the mind map exist. It asks 5 questions, plus one for every full 5 minutes of audio (6 for 6 minutes, 12 for 36). Write your answer and click **Validate** (or press Ctrl/Cmd + Enter) to have the AI model judge its key points by meaning, so your own wording and small typos are fine. A partly correct answer is told what is missing. **Submit all** at the bottom checks every answer that isn't graded yet, in one request.
 - **Transcript notices:** If the part of the transcript behind a question looks misheard or factually wrong, a yellow notice explains the problem. These notices and the grading come from an AI model, so they can be wrong too.
-- **Copy & export:** **Copy** in the summary and quiz headers puts the version shown on the clipboard: the summary as Markdown, the quiz as numbered questions with reference answers. The mind map has **Export PNG** and **Export SVG**, which save the whole map whatever the zoom.
+- **Copy & export:** **Copy** in the summary and quiz headers puts the version shown on the clipboard: the summary as Markdown, the quiz as numbered questions with reference answers. The mind map has **Export PNG** and **Export SVG**, which save the whole map whatever the zoom. **Export .MD** in the summary, quiz and transcript headers saves a Markdown file: the transcript with timestamps, the quiz with reference answers, your answers and the AI's feedback. If there is a translation, the file shows two languages side by side, and a pop-up asks which goes on the left and which on the right.
 - **No double charges:** a section is generated once; clicking again, a double click or a second open page gets the saved one. **Regenerate** makes exactly one new version per confirmation, even if the request is sent twice. Validating an answer that was already graded shows the saved grade.
 - **Storage:** Results and quiz answers are saved inside the transcript's JSON file, and so are part of the `.json` export. Redoing a video with **Overwrite existing transcript** removes them, because they describe the old text.
 

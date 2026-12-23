@@ -7,6 +7,7 @@ import { emit, on } from "../events.js";
 import { fmtCost } from "../format.js";
 import { AI_MODEL_STORAGE_KEY, aiModel, validateModelClient } from "../settings.js";
 import { state } from "../state.js";
+import { exportMarkdown } from "./export.js";
 import { renderMarkdown } from "./markdown.js";
 import { exportMindmap, renderMindmap } from "./mindmap.js";
 import { quizText, renderQuiz } from "./quiz.js";
@@ -142,7 +143,7 @@ function renderAiSection(kind) {
   }
 }
 
-// Copy for the summary and quiz, export for the mind map. They act on the version shown.
+// Copy, and the mind map export, act on the version shown.
 function extraActionsHtml(kind) {
   if (kind === "mindmap") {
     return `
@@ -150,7 +151,10 @@ function extraActionsHtml(kind) {
       <button type="button" class="sm" data-export="svg" title="Save the whole mind map as a scalable drawing">Export SVG</button>
     `;
   }
-  return `<button type="button" class="sm" data-copy title="Copy to the clipboard">Copy</button>`;
+  return `
+    <button type="button" class="sm" data-copy title="Copy to the clipboard">Copy</button>
+    <button type="button" class="sm" data-markdown title="Save as a Markdown file">Export .MD</button>
+  `;
 }
 
 function bindExtraActions(header, kind, section, translation) {
@@ -159,6 +163,10 @@ function bindExtraActions(header, kind, section, translation) {
     ev.preventDefault(); // don't collapse the section
     const text = kind === "summary" ? shown.markdown : quizText(section.questions, translation);
     copyText(text, ev.currentTarget);
+  });
+  header.querySelector("[data-markdown]")?.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    exportMarkdown(kind, AI_KINDS[kind].title);
   });
   header.querySelectorAll("[data-export]").forEach((btn) => {
     btn.addEventListener("click", async (ev) => {

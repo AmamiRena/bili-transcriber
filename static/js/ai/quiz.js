@@ -7,7 +7,7 @@ import { aiModel } from "../settings.js";
 import { state } from "../state.js";
 import { shownTranslation } from "./translation.js";
 
-const VERDICTS = { correct: "Correct", partial: "Partly correct", incorrect: "Incorrect" };
+export const VERDICTS = { correct: "Correct", partial: "Partly correct", incorrect: "Incorrect" };
 
 // Answers and results belong to the original questions; a translation only replaces the texts.
 const textsOf = (question, translation) => translation?.questions.find((q) => q.id === question.id) || question;
@@ -36,8 +36,15 @@ export function renderQuiz(container, key, questions, translation) {
         </li>
       `
     )
-    .join("")}</ol>`;
+    .join("")}</ol>
+    <div class="quiz-submit">
+      <div class="quiz-result" aria-live="polite"></div>
+      <button type="button" class="primary">Submit all</button>
+    </div>`;
 
+  container.querySelector(".quiz-submit button").addEventListener("click", () => {
+    submitAll(key, state.selectedData.ai.quiz, translation?.language);
+  });
   container.querySelectorAll(".quiz-item").forEach((node) => {
     const question = questions.find((q) => q.id === node.dataset.question);
     const form = node.querySelector("form");
@@ -81,6 +88,29 @@ function updateQuizItem(question) {
     `;
   }
   node.querySelector(".quiz-result").innerHTML = html;
+  updateSubmitAll();
+}
+
+export const answerOf = (question) => (state.quizDrafts[question.id] ?? question.result?.user_answer ?? "").trim();
+
+// What Submit all sends: every written answer that isn't graded or being checked already.
+const answersToSubmit = (quiz) =>
+  quiz.questions.filter((q) => {
+    const answer = answerOf(q);
+    return answer && q.result?.user_answer !== answer && !state.quizStatus[q.id]?.busy;
+  });
+
+function updateSubmitAll() {
+  const node = document.querySelector(".quiz-submit");
+  if (!node) return; // another transcript is open
+  const { quiz } = state.selectedData.ai;
+  const status = state.quizStatus[quiz.created_at] || {};
+  const btn = node.querySelector("button");
+  btn.disabled = Boolean(status.busy) || !answersToSubmit(quiz).length;
+  btn.textContent = status.busy ? "Checking…" : "Submit all";
+  node.querySelector(".quiz-result").innerHTML = status.error
+    ? `<div class="quiz-feedback error">${escapeHtml(status.error)}</div>`
+    : "";
 }
 
 async function validateAnswer(key, question, answer, language) {
@@ -104,4 +134,43 @@ async function validateAnswer(key, question, answer, language) {
     shown.result = question.result;
     updateQuizItem(shown);
   }
+}
+
+// One request for all answers, so the transcript is sent and paid for once.
+async function submitAll(key, quiz, language) {
+  const questions = answersToSubmit(quiz);
+  if (!questions.length || state.quizStatus[quiz.created_at]?.busy) return;
+  const answers = Object.fromEntries(questions.map((q) => [q.id, answerOf(q)]));
+  state.quizStatus[quiz.created_at] = { busy: true };
+  questions.forEach((q) => {
+    state.quizStatus[q.id] = { busy: true };
+  });
+  questions.forEach(updateQuizItem);
+  try {
+    const { results } = await api(
+      `/api/transcripts/${encodeURIComponent(key)}/ai/quiz/validate`,
+      "POST",
+      { answers, model: aiModel().trim(), language }
+    );
+    delete state.quizStatus[quiz.created_at];
+    questions.forEach((q) => {
+      if (results[q.id]) {
+        q.result = results[q.id];
+        delete state.quizStatus[q.id];
+      } else {
+        state.quizStatus[q.id] = { error: "The AI model left this answer out. Submit it again." };
+      }
+    });
+  } catch (err) {
+    state.quizStatus[quiz.created_at] = { error: err.message };
+    questions.forEach((q) => delete state.quizStatus[q.id]);
+  }
+  emit("spent");
+  // Reopening the transcript meanwhile loads new copies of the questions.
+  questions.forEach((q) => {
+    const shown = state.selectedData?.ai?.quiz?.questions.find((other) => other.id === q.id);
+    if (!shown) return;
+    shown.result = q.result;
+    updateQuizItem(shown);
+  });
 }

@@ -1,5 +1,6 @@
 // The open transcript: details, audio player, search and text.
 
+import { exportMarkdown } from "./ai/export.js";
 import { aiBarHtml, bindAiBar, renderAllAiSections } from "./ai/sections.js";
 import { bindTranslationControls, shownTranslation, translationControlsHtml } from "./ai/translation.js";
 import { copyText, el, escapeHtml, escapeRegex, highlightText } from "./dom.js";
@@ -54,25 +55,29 @@ function renderViewer() {
       ${aiBarHtml()}
       <div id="aiSections"></div>
 
-      <div class="transcript-head">
-        <span class="transcript-title">Transcript</span>
-        <span id="transcriptBadges"></span>
-        <span id="transcriptActions" class="ai-actions"></span>
-      </div>
-      <div id="transcriptNotice"></div>
+      <details id="transcriptSection" ${state.aiClosed.has("transcript") ? "" : "open"}>
+        <summary class="transcript-head">
+          <span class="transcript-title">Transcript</span>
+          <span id="transcriptBadges"></span>
+          <span id="transcriptActions" class="ai-actions"></span>
+        </summary>
+        <div class="transcript-content">
+          <div id="transcriptNotice"></div>
 
-      <div class="search-row">
-        <div class="search-wrap">
-          <input id="transcriptSearch" type="search" value="${escapeHtml(q)}" placeholder="Search within transcript…" />
-          <span id="matchCount" style="font-size:12px;color:var(--muted);white-space:nowrap;"></span>
-        </div>
-        <div class="toggle-group">
-          <button id="modeSegments" type="button" class="${state.viewMode === "segments" ? "active" : ""}">Segments</button>
-          <button id="modeText" type="button" class="${state.viewMode === "text" ? "active" : ""}">Full Text</button>
-        </div>
-      </div>
+          <div class="search-row">
+            <div class="search-wrap">
+              <input id="transcriptSearch" type="search" value="${escapeHtml(q)}" placeholder="Search within transcript…" />
+              <span id="matchCount" style="font-size:12px;color:var(--muted);white-space:nowrap;"></span>
+            </div>
+            <div class="toggle-group">
+              <button id="modeSegments" type="button" class="${state.viewMode === "segments" ? "active" : ""}">Segments</button>
+              <button id="modeText" type="button" class="${state.viewMode === "text" ? "active" : ""}">Full Text</button>
+            </div>
+          </div>
 
-      <div id="transcriptBody">${bodyHtml}</div>
+          <div id="transcriptBody">${bodyHtml}</div>
+        </div>
+      </details>
     </div>
   `;
 
@@ -105,13 +110,19 @@ function renderTranscriptHead() {
   actions.innerHTML = `
     ${translationControlsHtml("transcript")}
     <button type="button" class="sm" data-copy title="Copy the transcript as shown: with timestamps in Segments, plain in Full Text">Copy</button>
+    <button type="button" class="sm" data-markdown title="Save as a Markdown file">Export .MD</button>
   `;
   bindTranslationControls(actions, "transcript", "Transcript");
   actions.querySelector("[data-copy]").addEventListener("click", (ev) => {
+    ev.preventDefault(); // don't collapse the section
     const text = state.viewMode === "text"
       ? shownFullText(d)
       : shownSegments(d).map((seg) => `[${fmtTime(seg.start)}] ${seg.text}`).join("\n");
     copyText(text, ev.currentTarget);
+  });
+  actions.querySelector("[data-markdown]").addEventListener("click", (ev) => {
+    ev.preventDefault();
+    exportMarkdown("transcript", "Transcript");
   });
 
   const status = state.aiStatus[`${d.key}:transcript`] || {};
@@ -190,6 +201,10 @@ function bindViewerEvents() {
 
   bindAiBar();
 
+  el("transcriptSection").addEventListener("toggle", (ev) => {
+    if (ev.target.open) state.aiClosed.delete("transcript");
+    else state.aiClosed.add("transcript");
+  });
   el("modeSegments").addEventListener("click", () => {
     state.viewMode = "segments";
     renderViewer();

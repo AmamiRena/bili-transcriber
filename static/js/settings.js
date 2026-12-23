@@ -7,6 +7,7 @@ export const MODEL_STORAGE_KEY = "transcriber.model";
 export const AI_MODEL_STORAGE_KEY = "transcriber.aiModel";
 export const TRANSLATION_MODEL_STORAGE_KEY = "transcriber.translationModel";
 export const TARGET_LANGUAGE_STORAGE_KEY = "transcriber.targetLanguage";
+export const EXPORT_PAGES_STORAGE_KEY = "transcriber.exportPages";
 
 // Blank is allowed: the server falls back to its default model.
 export function validateModelClient(model, example = "qwen/qwen3-asr-1.7b") {

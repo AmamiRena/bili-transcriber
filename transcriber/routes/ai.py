@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from transcriber.ai import AI_SECTIONS
 from transcriber.ai.common import run_llm, transcript_prompt
-from transcriber.ai.quiz import evaluate_prompt, find_question, parse_evaluation
+from transcriber.ai.quiz import evaluate_prompt, find_question, parse_evaluation, parse_evaluations, quiz_prompt
 from transcriber.ai.translation import language_key
 from transcriber.config import DEFAULT_LLM_MODEL
 from transcriber.idempotency import run_once
@@ -38,6 +38,11 @@ class ValidateAnswerRequest(AiRequest):
     language: str | None = None  # the translation the learner is looking at; None: the original
 
 
+class ValidateAllRequest(AiRequest):
+    answers: dict[str, str]  # question id -> answer
+    language: str | None = None  # as in ValidateAnswerRequest
+
+
 @router.post("/api/transcripts/{key}/ai/{kind}")
 def generate_ai_section(
     key: str, kind: Literal["summary", "mindmap", "quiz"], req: GenerateRequest
@@ -52,7 +57,7 @@ def generate_ai_section(
 
         spec = AI_SECTIONS[kind]
         section = run_llm(
-            spec.prompt,
+            quiz_prompt(record) if kind == "quiz" else spec.prompt,
             transcript_prompt(record),
             req.model,
             spec.json_output,
@@ -107,3 +112,71 @@ def validate_answer(key: str, question_id: str, req: ValidateAnswerRequest) -> d
 
     language_id = language_key(req.language) if req.language else None
     return run_once(("validate", key, question_id, language_id, answer), work)
+
+
+@router.post("/api/transcripts/{key}/ai/quiz/validate")
+def validate_all_answers(key: str, req: ValidateAllRequest) -> dict[str, Any]:
+    """Grade several answers in one model call, so the transcript is sent and paid for once."""
+    answers = {question_id: text.strip() for question_id, text in req.answers.items() if text.strip()}
+    if not answers:
+        raise HTTPException(status_code=400, detail="Write an answer first.")
+
+    def work() -> dict[str, Any]:
+        record = load_record(key)
+        ai = record.get("ai", {})
+        quiz = ai.get("quiz", {})
+        language = None
+        if req.language:
+            quiz = quiz.get("translations", {}).get(language_key(req.language))
+            if not quiz:
+                raise HTTPException(status_code=409, detail=f"The quiz has no {req.language} translation.")
+            language = quiz["language"]
+
+        results: dict[str, Any] = {}
+        numbers: dict[str, str] = {}  # question id -> its number in the request to the model
+        questions: dict[str, Any] = {}
+        for question_id, answer in answers.items():
+            saved = find_question(ai, question_id).get("result")
+            if saved and saved.get("user_answer") == answer and saved.get("language") == language:
+                results[question_id] = saved  # this answer was already graded
+                continue
+            question = find_question({"quiz": quiz}, question_id)
+            numbers[question_id] = str(len(numbers) + 1)
+            questions[numbers[question_id]] = {
+                "question": question["question"],
+                "reference_answer": question["answer"],
+                "learner_answer": answer,
+            }
+        if not questions:
+            return {"results": results}
+
+        graded = run_llm(
+            evaluate_prompt(language, several=True),
+            f"{transcript_prompt(record)}\n\n{json.dumps(questions, ensure_ascii=False)}",
+            req.model,
+            True,
+            parse_evaluations,
+            charge=lambda cost: add_cost(key, "validation", cost),
+        )
+        new = {
+            question_id: {
+                **graded["results"][number],
+                "model": graded["model"],
+                "cost": round(graded["cost"] / len(questions), 6),
+                "created_at": graded["created_at"],
+                "user_answer": answers[question_id],
+                "language": language,
+            }
+            for question_id, number in numbers.items()
+            if number in graded["results"]
+        }
+
+        def save(ai: dict[str, Any]) -> None:
+            for question_id, result in new.items():
+                find_question(ai, question_id).update(result=result)
+
+        update_ai(record, save)
+        return {"results": {**results, **new}}  # without any question the model left out
+
+    language_id = language_key(req.language) if req.language else None
+    return run_once(("validate-all", key, language_id, tuple(sorted(answers.items()))), work)

@@ -145,6 +145,15 @@ mark {
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.transcript-head::before { content: "▸"; font-size: 14px; font-weight: 700; color: var(--muted); }
+[open] > .transcript-head::before { content: "▾"; }
+.transcript-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
 }
 .transcript-title { font-size: 14px; font-weight: 700; }
 #transcriptBadges { display: inline-flex; gap: 8px; }
